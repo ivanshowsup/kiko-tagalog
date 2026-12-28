@@ -29,3 +29,5 @@ small{display:block;font-size:15px;font-weight:normal;color:#6b6180}
 .msg{text-align:center;min-height:28px;font-weight:bold}
 .warn{background:#ffe3c2;border-radius:14px;padding:12px;font-size:16px}
 .end{margin-top:auto}
+button:disabled{opacity:.5;cursor:default}
+.card.sentence b{font-size:26px}

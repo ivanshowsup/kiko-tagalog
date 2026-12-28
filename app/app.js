@@ -1,7 +1,12 @@
 const $=s=>document.querySelector(s);
 const native=window.Kiko||{speak(){},listen(){onSpeechError('unavailable')},stop(){},voiceOk:()=>true,installVoice(){}};
-let done={};try{done=JSON.parse(localStorage.getItem('stars'))||{}}catch(e){}
-let lesson,step,heard=null,view='map',mistakes,timer;
+const state=load(localStorage.getItem('progress'),localStorage.getItem('stars'));
+const save=()=>localStorage.setItem('progress',JSON.stringify(state));
+save();localStorage.removeItem('stars');
+let lesson,level,cards,step,heard=null,view='map',mistakes,timer;
+const day=()=>today(new Date());
+const missed=key=>{miss(state,key,day());save()};
+const wordKey=(l,w)=>`${l.id}|w|${w}`,talkKey=(l,q)=>`${l.id}|t|${q}`;
 
 const speak=t=>native.speak(t);
 // Draws a screen; h is [html, {selector: handler}].
@@ -29,11 +34,27 @@ window.appBack=()=>{if(view==='map')return false;map();return true};
 function map(){
   const warn=native.voiceOk()?'':`<div class="warn">🔇 Grown-ups: this phone has no Filipino voice yet. <button class="voice">Get the voice</button></div>`;
   show('map',`<h1>🐃 Kiko</h1>${kiko('Kumusta! Ako si Kiko.','Hi! I am Kiko. Pick a lesson.')}${warn}`+
-    LESSONS.map(l=>`<button class="lesson"><span class="pic">${l.icon}</span><span>${l.name}<small>${l.words.length} words</small></span><em>${'⭐'.repeat(done[l.id]||0)}</em></button>`).join('')+
+    LESSONS.map(l=>{const n=state.passed[l.id]||0;return `<button class="lesson"><span class="pic">${l.icon}</span><span>${l.name}<small>${'●'.repeat(n)+'○'.repeat(3-n)} levels</small></span><em>${'⭐'.repeat(state.stars[l.id]||0)}</em></button>`}).join('')+
     `<button class="info">For grown-ups</button>`,{
-    '.lesson':(_,i)=>{lesson=LESSONS[i];step=0;mistakes=0;learn()},
+    '.lesson':(_,i)=>{const l=LESSONS[i];if(openLevel(state,l.id)===1)start(l,1);else levels(l)},
     '.info':grownups,'.voice':()=>native.installVoice(),
     '.kiko':()=>speak('Kumusta! Ako si Kiko.')});
+}
+
+function levels(l){
+  const open=openLevel(state,l.id);
+  show('levels',header(0,1)+`<h1>${l.icon} ${l.name}</h1>`+
+    [['Copy','Hear it and say it'],['Recall','Answer using picture hints'],['Talk','Answer all by yourself']]
+      .map(([name,what],i)=>`<button class="level" ${i<open?'':'disabled'}>${i<open?'':'🔒 '}${i+1} ${name}<small>${what}</small></button>`).join(''),{
+    '.home':map,'.level':(_,i)=>start(l,i+1)});
+}
+
+function start(l,lv){
+  lesson=l;level=lv;step=0;mistakes=0;
+  // Level 1 teaches the words, then the sentences that answer Kiko.
+  cards=l.words.map(([tl,en,pic])=>({tl,en,pic,key:wordKey(l,tl)})).concat(
+    l.talk.flatMap(t=>right(t.choices).map(c=>({tl:c[0],en:c[1],pic:hint(l.words,c[0])||'💬',key:talkKey(l,t.say),asked:t}))));
+  learn();
 }
 
 function grownups(){
@@ -42,16 +63,20 @@ function grownups(){
     `<div class="bubble"><small>Stars stay on this phone. The app saves no recordings. Android's speech service listens when the mic is tapped, and may use the internet.</small></div>`,{'.home':map});
 }
 
-// 1. Hear and say each word.
+// 1. Hear and say each word, then each answer sentence.
 function learn(){
-  const [tl,en,pic]=lesson.words[step];
-  show('learn',header(step,lesson.words.length)+
-    `<div class="card"><div class="pic">${pic}</div><b>${tl}</b><small>${en}</small></div>
+  const {tl,en,pic,key,asked}=cards[step];
+  show('learn',header(step,cards.length)+
+    (asked?`<small>Kiko asks: <b>${asked.say}</b> (${asked.en}) You can answer:</small>`:'')+
+    `<div class="card${asked?' sentence':''}"><div class="pic">${pic}</div><b>${tl}</b><small>${en}</small></div>
     <div class="row"><button class="hear">🔊 Hear it</button><button class="say">🎤 Say it</button></div>
     <div class="msg"></div><button class="go end">Next ➡️</button>`,{
     '.home':map,'.hear':()=>speak(tl),
-    '.say':()=>listen(list=>{$('.msg').textContent=heardMatches(list,tl)?'⭐ Galing! Great!':'Good try! Listen and say it again.'}),
-    '.go':()=>{if(++step<lesson.words.length)learn();else{step=0;game(shuffle(lesson.words))}}});
+    '.say':()=>listen(list=>{
+      const ok=heardMatches(list,tl);if(!ok)missed(key);
+      $('.msg').textContent=ok?'⭐ Galing! Great!':'Good try! Listen and say it again.';
+    }),
+    '.go':()=>{if(++step<cards.length)learn();else{step=0;game(shuffle(lesson.words))}}});
   speak(tl);
 }
 
@@ -66,7 +91,7 @@ function game(order){
     '.home':map,'.hear':()=>speak(word[0]),
     '.pick':(el,i)=>{
       if(solved)return;
-      if(picks[i]!==word){mistakes++;el.classList.add('wrong');$('.msg').textContent=`That is "${picks[i][0]}". Try again!`;speak(picks[i][0]);return}
+      if(picks[i]!==word){mistakes++;missed(wordKey(lesson,word[0]));el.classList.add('wrong');$('.msg').textContent=`That is "${picks[i][0]}". Try again!`;speak(picks[i][0]);return}
       solved=true;el.classList.add('right');$('.msg').textContent=`Tama! ${word[0]} = ${word[1]}`;speak('Tama!');
       timer=setTimeout(()=>{if(++step<order.length)game(order);else{step=0;talk()}},1500);
     }});
@@ -88,8 +113,9 @@ function talk(){
     })});
   speak(t.say);
 }
-function answer([tl,en,reply,replyEn]){
+function answer([tl,en,reply,replyEn,ok]){
   const t=lesson.talk[step];
+  if(ok===0)missed(talkKey(lesson,t.say));
   show('talk',header(step+1,lesson.talk.length)+kiko(t.say,t.en)+
     `<div class="me">${tl}<small>${en}</small></div>`+kiko(reply,replyEn)+
     `<button class="go end">Next ➡️</button>`,{
@@ -100,8 +126,8 @@ function answer([tl,en,reply,replyEn]){
 
 function finish(){
   const n=stars(mistakes);
-  done[lesson.id]=Math.max(n,done[lesson.id]||0);
-  localStorage.setItem('stars',JSON.stringify(done));
+  state.stars[lesson.id]=Math.max(n,state.stars[lesson.id]||0);
+  passLevel(state,lesson.id,1);save();
   show('done',`<div class="card"><div class="pic">🎉</div><b>Magaling!</b><small>You finished ${lesson.name}.</small><h1>${'⭐'.repeat(n)}</h1></div><button class="go">Back to lessons</button>`,{'.go':map});
   speak('Magaling!');
 }
