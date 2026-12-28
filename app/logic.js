@@ -23,4 +23,48 @@ function bestMatch(heard,wanted){
 }
 const heardMatches=(heard,wanted)=>bestMatch(heard,[wanted])===0;
 const stars=mistakes=>mistakes===0?3:mistakes<=2?2:1;
-if(typeof module!=='undefined')module.exports={bestMatch,heardMatches,stars};
+// Progress: levels passed, stars, and what to review.
+function load(progress,oldStars){
+  const read=t=>{try{return JSON.parse(t)||{}}catch(e){return{}}};
+  const s={passed:{},stars:{},review:{},day:'',...read(progress)};
+  for(const [id,n] of Object.entries(read(oldStars))){
+    s.stars[id]=Math.max(n,s.stars[id]||0);s.passed[id]=Math.max(1,s.passed[id]||0);
+  }
+  return s;
+}
+const openLevel=(s,id)=>Math.min((s.passed[id]||0)+1,3);
+const passLevel=(s,id,level)=>{s.passed[id]=Math.max(level,s.passed[id]||0)};
+const today=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+function miss(s,key,day){s.review[key]={added:(s.review[key]||{}).added||day,good:[]};}
+// Two unaided answers on different days retire an item.
+function recall(s,key,day){
+  const r=s.review[key];
+  if(!r||r.good.includes(day))return;
+  r.good.push(day);
+  if(r.good.length>=2)delete s.review[key];
+}
+const due=(s,day,max=5)=>Object.keys(s.review).filter(k=>!s.review[k].good.includes(day))
+  .sort((a,b)=>s.review[a].added.localeCompare(s.review[b].added)).slice(0,max);
+function findItem(lessons,key){
+  const [id,type,text]=key.split('|');
+  const lesson=lessons.find(l=>l.id===id);
+  if(!lesson)return null;
+  if(type==='w'){const word=lesson.words.find(w=>w[0]===text);return word?{lesson,word}:null}
+  const talk=lesson.talk.find(t=>t.say===text);
+  return talk?{lesson,talk}:null;
+}
+// Picture of the lesson word used in a sentence, or null.
+function hint(words,tagalog){
+  const said=' '+norm(tagalog)+' ';
+  const found=words.filter(w=>said.includes(' '+norm(w[0])+' ')).sort((a,b)=>b[0].length-a[0].length);
+  return found.length?found[0][2]:null;
+}
+// A lesson's questions, plus one from each of up to 2 earlier lessons the kid has passed.
+function talkSet(lessons,index,s){
+  const own=lessons[index].talk.map(talk=>({lesson:lessons[index],talk}));
+  const earlier=lessons.slice(0,index).filter(l=>s.passed[l.id]>=1).slice(-2).reverse();
+  return own.concat(earlier.map(lesson=>({lesson,talk:lesson.talk[Math.floor(Math.random()*lesson.talk.length)]})));
+}
+// Answers that are not factually wrong.
+const right=choices=>choices.filter(c=>c[4]!==0);
+if(typeof module!=='undefined')module.exports={bestMatch,heardMatches,stars,load,openLevel,passLevel,today,miss,recall,due,findItem,hint,talkSet,right};

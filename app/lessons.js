@@ -1,4 +1,4 @@
-// words: [Tagalog, English, picture]. choices: [say, meaning, Kiko's reply, meaning].
+// words: [Tagalog, English, picture]. choices: [say, meaning, Kiko's reply, meaning, 0 if the answer is wrong].
 const LESSONS=[
 {id:'greet',name:'Greetings',icon:'👋',goal:'Greet people politely, using "po".',
  words:[['Magandang umaga','Good morning','🌅'],['Magandang gabi','Good evening','🌙'],['Kumusta?','How are you?','👋'],['Mabuti po','I am fine','😊'],['Salamat','Thank you','🙏'],['Paalam','Goodbye','🚪']],
@@ -16,7 +16,7 @@ const LESSONS=[
  words:[['Isa','One','1️⃣'],['Dalawa','Two','2️⃣'],['Tatlo','Three','3️⃣'],['Apat','Four','4️⃣'],['Lima','Five','5️⃣'],['Anim','Six','6️⃣']],
  talk:[
   {say:'Ilang taon ka na?',en:'How old are you?',choices:[['Walong taon na po ako.','I am eight.','Ang laki mo na!','You are so big now!'],['Pitong taon na po ako.','I am seven.','Ang laki mo na!','You are so big now!'],['Siyam na taon na po ako.','I am nine.','Ang laki mo na!','You are so big now!']]},
-  {say:'Ilan ang mata mo?',en:'How many eyes do you have?',choices:[['Dalawa po.','Two.','Tama! Dalawa!','Right! Two!'],['Tatlo po.','Three.','Hala! Dalawa lang!','Oh! Only two!']]},
+  {say:'Ilan ang mata mo?',en:'How many eyes do you have?',choices:[['Dalawa po.','Two.','Tama! Dalawa!','Right! Two!'],['Tatlo po.','Three.','Hala! Dalawa lang!','Oh! Only two!',0]]},
   {say:'Ilan ang daliri sa isang kamay?',en:'How many fingers on one hand?',choices:[['Lima po.','Five.','Tama! Lima!','Right! Five!']]}]},
 {id:'colors',name:'Colors',icon:'🎨',goal:'Name colors and say your favorite.',
  words:[['Pula','Red','🔴'],['Asul','Blue','🔵'],['Dilaw','Yellow','🟡'],['Berde','Green','🟢'],['Itim','Black','⚫'],['Puti','White','⚪']],
