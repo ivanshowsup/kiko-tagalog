@@ -53,11 +53,18 @@ function findItem(lessons,key){
   const talk=lesson.talk.find(t=>t.say===text);
   return talk?{lesson,talk}:null;
 }
-// Picture of the lesson word used in a sentence, or null.
-function hint(words,tagalog){
+// The lesson word used in a sentence, or null.
+function wordIn(words,tagalog){
   const said=' '+norm(tagalog)+' ';
-  const found=words.filter(w=>said.includes(' '+norm(w[0])+' ')).sort((a,b)=>b[0].length-a[0].length);
-  return found.length?found[0][2]:null;
+  return words.filter(w=>said.includes(' '+norm(w[0])+' ')).sort((a,b)=>b[0].length-a[0].length)[0]||null;
+}
+const hint=(words,tagalog)=>(wordIn(words,tagalog)||[])[2]||null;
+// Which choice the kid said: the whole sentence, or else just its key word ("Manok po").
+function answerIndex(heard,choices,words){
+  const whole=bestMatch(heard,choices.map(c=>c[0]));
+  if(whole>=0)return whole;
+  const keys=choices.map(c=>(wordIn(words,c[0])||[''])[0]);
+  return bestMatch(heard,keys);
 }
 // A lesson's questions, plus one from each of up to 2 earlier lessons the kid has passed.
 function talkSet(lessons,index,s){
@@ -67,4 +74,4 @@ function talkSet(lessons,index,s){
 }
 // Answers that are not factually wrong.
 const right=choices=>choices.filter(c=>c[4]!==0);
-if(typeof module!=='undefined')module.exports={bestMatch,heardMatches,stars,load,openLevel,passLevel,today,miss,recall,due,findItem,hint,talkSet,right};
+if(typeof module!=='undefined')module.exports={bestMatch,heardMatches,stars,load,openLevel,passLevel,today,miss,recall,due,findItem,hint,talkSet,right,answerIndex};

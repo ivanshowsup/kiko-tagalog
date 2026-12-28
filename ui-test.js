@@ -23,7 +23,7 @@ const say=async(p,heard)=>{await p.evaluate(h=>{window.__heard=[h]},heard);await
 const lessonButton=(p,i)=>p.locator('.lesson').nth(i).click();
 
 // Plays level 1 to the end, returning the sentences taught.
-async function levelOne(p,l){
+async function levelOneToTalk(p,l){
   const taught=[];
   while(await p.locator('.card').count()){
     if(await p.locator('.card.sentence').count())taught.push(await p.innerText('.card b'));
@@ -35,6 +35,10 @@ async function levelOne(p,l){
     if(i<l.words.length-1)await p.waitForFunction(w=>!document.querySelector('button.hear').innerText.includes(w),want);
   }
   await p.waitForSelector('.choice');
+  return taught;
+}
+async function levelOne(p,l){
+  const taught=await levelOneToTalk(p,l);
   for(let i=0;i<l.talk.length;i++){await p.locator('.choice').first().click();await p.click('.go')}
   return taught;
 }
@@ -207,6 +211,21 @@ const tests={
     const p=await open({progress:JSON.stringify({review:{'food|w|Manok':{added:'2020-01-01',good:[]}}})});
     await p.evaluate(()=>{Kiko.spoken.length=0;onVoice(true)});
     assert.deepStrictEqual(await p.evaluate(()=>Kiko.spoken),['Ano ito?']);
+  },
+  async 'a short answer is accepted in levels 1 and 2'(){
+    const p=await open({progress:JSON.stringify({passed:{food:1}})});
+    await lessonButton(p,4);await p.locator('.level').nth(1).click();
+    await say(p,'Opo');
+    assert.strictEqual(await p.locator('.go').count(),0);
+    await say(p,'gutom na ako, opo');assert.strictEqual(await p.locator('.go').count(),0);
+    await say(p,L[4].talk[0].choices[0][0]);await p.click('.go');
+    await say(p,'Manok po');
+    assert((await text(p)).includes('Masarap ang manok!'));
+    await p.click('.home');await lessonButton(p,4);await p.locator('.level').nth(0).click();
+    await levelOneToTalk(p,L[4]);
+    await p.locator('.choice').first().click();await p.click('.go');
+    await say(p,'Manok po');
+    assert((await text(p)).includes('Masarap ang manok!'));
   },
   async 'corrupt saved data opens fresh'(){
     const p=await open({progress:'{bad',stars:'{"food":2}'});

@@ -117,7 +117,7 @@ function talk(){
     '.home':map,'.kiko':()=>speak(t.say),
     '.choice':(_,i)=>answer(t.choices[i]),
     '.mic':()=>listen(list=>{
-      const i=bestMatch(list,t.choices.map(c=>c[0]));
+      const i=answerIndex(list,t.choices,lesson.words);
       if(i<0)$('.msg').textContent='Hmm, say it again, or tap an answer.';else answer(t.choices[i]);
     })});
   speak(t.say);
@@ -157,7 +157,7 @@ function ask(q,lv,done,[i,n]){
     <button class="mic say">🎤 Talk</button><button class="help">🙋 Help me</button><div class="msg"></div>`,{
     '.home':map,'.kiko':()=>speak(t.say),
     '.mic':()=>listen(list=>{
-      const found=bestMatch(list,t.choices.map(c=>c[0]));
+      const found=answerIndex(list,t.choices,q.lesson.words);
       if(found<0)$('.msg').textContent='Hmm, say it again, or ask for help.';else reply(t.choices[found]);
     },()=>{tap=true;if(!$('.hint'))$('.hints').innerHTML=hints;bindHints()}),
     '.help':()=>{

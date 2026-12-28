@@ -1,5 +1,5 @@
 const assert=require('assert');
-const {bestMatch,heardMatches,stars,load,openLevel,passLevel,today,miss,recall,due,findItem,hint,talkSet,right}=require('./app/logic.js');
+const {bestMatch,heardMatches,stars,load,openLevel,passLevel,today,miss,recall,due,findItem,hint,talkSet,right,answerIndex}=require('./app/logic.js');
 global.window={};const L=require('./app/lessons.js');
 assert(heardMatches(['magandang umaga'],'Magandang umaga!'));
 assert(heardMatches(['Mabuti'],'Mabuti po'),'po is optional');
@@ -54,4 +54,10 @@ assert.strictEqual(talkSet(L,0,s).length,L[0].talk.length);
 s.passed={greet:1,family:1,numbers:1};
 assert.deepStrictEqual(talkSet(L,3,s).map(q=>q.lesson.id),['colors','colors','colors','numbers','family']);
 assert.strictEqual(right(L[2].talk[1].choices).length,1,'three eyes is wrong');
+const food=L[4],eat=food.talk[1].choices;
+assert.strictEqual(answerIndex(['manok po'],eat,food.words),0,'the key word alone answers');
+assert.strictEqual(answerIndex(['isda'],eat,food.words),1);
+assert.strictEqual(answerIndex(['gusto ko po ng isda'],eat,food.words),1);
+assert.strictEqual(answerIndex(['saging po'],eat,food.words),-1);
+assert.strictEqual(answerIndex(['may ate po'],L[1].talk[1].choices,L[1].words),1);
 console.log('OK');
