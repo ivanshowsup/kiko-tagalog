@@ -148,7 +148,7 @@ const tests={
     await say(p,'Mabuti po');await p.click('.go');
     await p.click('.help');assert((await text(p)).includes('Isda'));await p.click('.go');
     await p.evaluate(()=>{window.__error='denied'});
-    await p.click('.mic');await p.click('.go');
+    await p.click('.mic');await p.locator('.pick',{hasText:'Saging'}).click();await p.click('.go');
     await p.evaluate(()=>{window.__error=null});
     await say(p,'Mangga');await p.click('.go');
     assert.strictEqual(await p.locator('.lesson').count(),7,'ends on the map after 5');
@@ -170,6 +170,43 @@ const tests={
     const p=await open({progress:JSON.stringify({passed:{food:1}})});
     await lessonButton(p,4);await p.locator('.level').nth(1).click();
     assert(await p.locator('.hint').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize)<=22));
+  },
+  async 'the review opens when a new day is first seen on the map'(){
+    const p=await open();
+    await p.click('.info');
+    await p.evaluate(()=>{state.day='2020-01-01';state.review={'food|w|Manok':{added:'2020-01-01',good:[]}}});
+    await p.click('.home');
+    assert((await text(p)).includes('Ano ito?'));
+  },
+  async 'without a mic a word is reviewed by tapping it'(){
+    const review={'food|w|Manok':{added:'2020-01-01',good:[]},'food|w|Isda':{added:'2020-01-02',good:[]}};
+    const p=await open({progress:JSON.stringify({review})});
+    await p.evaluate(()=>{window.__error='denied'});
+    await p.click('.mic');
+    await p.waitForSelector('.pick');
+    assert.strictEqual(await p.locator('.pick').count(),3);
+    await p.locator('.pick',{hasText:'Manok'}).click();
+    assert((await text(p)).includes('Manok = Chicken'));
+    assert.strictEqual((await progress(p)).review['food|w|Manok'].good.length,1);
+    await p.click('.go');await p.click('.mic');
+    await p.locator('.pick').filter({hasNotText:'Isda'}).first().click();
+    assert((await text(p)).includes('Isda = Fish'));
+    assert.strictEqual((await progress(p)).review['food|w|Isda'].good.length,0);
+  },
+  async 'tapping Talk twice starts the mic once, and a silent mic can be retried'(){
+    const p=await open({progress:JSON.stringify({passed:{greet:1}})});
+    await lessonButton(p,0);await p.locator('.level').nth(1).click();
+    await p.evaluate(()=>{window.__hold=true;window.__n=0;const f=Kiko.listen;Kiko.listen=()=>{window.__n++;f()}});
+    await p.click('.mic');await p.click('.mic');
+    assert.strictEqual(await p.evaluate(()=>window.__n),1);
+    await p.evaluate(()=>{const t=Date.now();Date.now=()=>t+9000});
+    await p.click('.mic');
+    assert.strictEqual(await p.evaluate(()=>window.__n),2);
+  },
+  async 'the review question is spoken again once the voice is ready'(){
+    const p=await open({progress:JSON.stringify({review:{'food|w|Manok':{added:'2020-01-01',good:[]}}})});
+    await p.evaluate(()=>{Kiko.spoken.length=0;onVoice(true)});
+    assert.deepStrictEqual(await p.evaluate(()=>Kiko.spoken),['Ano ito?']);
   },
   async 'corrupt saved data opens fresh'(){
     const p=await open({progress:'{bad',stars:'{"food":2}'});

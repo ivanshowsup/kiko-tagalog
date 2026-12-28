@@ -3,7 +3,7 @@ const native=window.Kiko||{speak(){},listen(){onSpeechError('unavailable')},stop
 const state=load(localStorage.getItem('progress'),localStorage.getItem('stars'));
 const save=()=>localStorage.setItem('progress',JSON.stringify(state));
 save();localStorage.removeItem('stars');
-let lesson,level,cards,step,heard=null,micFailed=null,view='map',mistakes,timer;
+let lesson,level,cards,step,heard=null,micFailed=null,since=0,repeat=null,view='map',mistakes,timer;
 const day=()=>today(new Date());
 const missed=key=>{miss(state,key,day());save()};
 const wordKey=(l,w)=>`${l.id}|w|${w}`,talkKey=(l,q)=>`${l.id}|t|${q}`;
@@ -11,7 +11,7 @@ const wordKey=(l,w)=>`${l.id}|w|${w}`,talkKey=(l,q)=>`${l.id}|t|${q}`;
 const speak=t=>native.speak(t);
 // Draws a screen; h is [html, {selector: handler}].
 function show(name,html,on={}){
-  clearTimeout(timer);native.stop();heard=null;view=name;
+  clearTimeout(timer);native.stop();heard=null;repeat=null;view=name;
   $('#app').innerHTML=html;
   for(const [sel,fn] of Object.entries(on))
     document.querySelectorAll(sel).forEach((el,i)=>el.onclick=()=>fn(el,i));
@@ -22,15 +22,21 @@ const kiko=(tl,en)=>`<div class="kiko"><span>🐃</span><div class="bubble"><b>$
 
 // broken() runs when the mic cannot be used at all, not when it just heard nothing.
 function listen(cb,broken){
+  // A second tap while listening would make the recognizer report itself busy.
+  // After a while, allow it: a paused app may never answer.
+  if(heard&&Date.now()-since<8000)return;
+  since=Date.now();
   const m=$('.msg');heard=cb;micFailed=broken;m.textContent='👂 Listening...';native.listen();
 }
 window.onHeard=list=>{const cb=heard;heard=null;if(cb)cb(list)};
 window.onSpeechError=why=>{
   const m=$('.msg');if(!heard||!m)return;
-  heard=null;if(why!=='nomatch'&&micFailed)micFailed();
+  heard=null;
   m.textContent=why==='nomatch'?'I did not hear you. Try again!':why==='denied'?'No microphone. Tap instead!':'The mic is not working. Tap instead!';
+  if(why!=='nomatch'&&micFailed)micFailed();
 };
-window.onVoice=()=>{if(view==='map'){map();daily()}};
+// Also runs on every return to the app. A question asked before the voice was ready is repeated.
+window.onVoice=()=>{if(view==='map')map();else if(repeat&&!heard)repeat()};
 window.appBack=()=>{if(view==='map')return false;map();return true};
 
 function map(){
@@ -41,6 +47,7 @@ function map(){
     '.lesson':(_,i)=>{const l=LESSONS[i];if(openLevel(state,l.id)===1)start(l,1);else levels(l)},
     '.info':grownups,'.voice':()=>native.installVoice(),
     '.kiko':()=>speak('Kumusta! Ako si Kiko.')});
+  daily();
 }
 
 function levels(l){
@@ -164,7 +171,7 @@ function ask(q,lv,done,[i,n]){
     document.querySelectorAll('.hint').forEach((el,k)=>el.onclick=()=>{if(tap)reply(answers[k])});
   }
   bindHints();
-  speak(t.say);
+  repeat=()=>speak(t.say);repeat();
   function reply([tl,en,back,backEn,ok]){
     if(ok===0){aided=true;missed(key);$('.msg').textContent=`${back} (${backEn}) Try again!`;speak(back);return}
     if(!aided){recall(state,key,day());save()}
@@ -192,18 +199,31 @@ function daily(){
 }
 
 function askWord({key,word:[tl,en,pic]},done,[i,n]){
-  let aided=false;
+  let aided=false,solved=false;
   show('ask',header(i,n)+kiko('Ano ito?','What is this?')+
     `<div class="card"><div class="pic">${pic}</div></div>
-    <button class="mic say">🎤 Talk</button><button class="help">🙋 Help me</button><div class="msg"></div><div class="next end"></div>`,{
+    <button class="mic say">🎤 Talk</button><button class="help">🙋 Help me</button><div class="msg"></div><div class="grid"></div><div class="next end"></div>`,{
     '.home':map,'.kiko':()=>speak('Ano ito?'),
     '.mic':()=>listen(list=>{
       if(!heardMatches(list,tl)){$('.msg').textContent='Hmm, say it again, or ask for help.';return}
       if(!aided){recall(state,key,day());save()}
       reveal('⭐ Galing!');
-    },()=>reveal('The mic is not working.')),
+    },tapInstead),
     '.help':()=>{heard=null;native.stop();aided=true;missed(key);reveal('Now you say it!')}});
-  speak('Ano ito?');
+  repeat=()=>speak('Ano ito?');repeat();
+  // Without a mic, picking the word for the picture counts as recalling it.
+  function tapInstead(){
+    const words=findItem(LESSONS,key).lesson.words.map(w=>w[0]);
+    const picks=shuffle([tl,...shuffle(words.filter(w=>w!==tl)).slice(0,2)]);
+    $('.grid').innerHTML=picks.map(w=>`<button class="pick word">${w}</button>`).join('');
+    document.querySelectorAll('.pick').forEach((el,k)=>el.onclick=()=>{
+      if(solved)return;
+      solved=true;
+      if(picks[k]!==tl){aided=true;missed(key);el.classList.add('wrong');reveal('It is');return}
+      if(!aided){recall(state,key,day());save()}
+      el.classList.add('right');reveal('⭐ Galing!');
+    });
+  }
   function reveal(msg){
     $('.msg').textContent=`${msg} ${tl} = ${en}`;speak(tl);
     $('.next').innerHTML='<button class="go">Next ➡️</button>';
@@ -218,4 +238,4 @@ function finish(){
   show('done',`<div class="card"><div class="pic">🎉</div><b>Magaling!</b><small>You finished ${lesson.name}.</small><h1>${'⭐'.repeat(n)}</h1></div><button class="go">Back to lessons</button>`,{'.go':map});
   speak('Magaling!');
 }
-map();daily();
+map();
