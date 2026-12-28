@@ -133,6 +133,49 @@ const tests={
     await p.evaluate(()=>onHeard(['Magandang umaga po']));
     assert.strictEqual(await p.locator('.lesson').count(),7);
   },
+  async 'a daily review brings back at most 5 missed items'(){
+    const item=added=>({added,good:[]});
+    const review={'food|w|Gone':item('2020-01-01'),'food|w|Manok':item('2020-01-02'),'greet|t|Kumusta ka?':item('2020-01-03')};
+    for(const w of ['Isda','Saging','Mangga','Gatas','Kanin'])review['food|w|'+w]=item('2020-02-01');
+    const p=await open({progress:JSON.stringify({review,day:'2020-03-01'})});
+    let seen=await text(p);
+    assert(seen.includes('🍗')&&!seen.includes('Manok')&&!seen.includes('Chicken'),'picture only');
+    await say(p,'Manok');
+    assert((await text(p)).includes('Manok'));
+    await p.click('.go');
+    assert((await text(p)).includes('Kumusta ka?'));
+    assert.strictEqual(await p.locator('.hint').count(),2);
+    await say(p,'Mabuti po');await p.click('.go');
+    await p.click('.help');assert((await text(p)).includes('Isda'));await p.click('.go');
+    await p.evaluate(()=>{window.__error='denied'});
+    await p.click('.mic');await p.click('.go');
+    await p.evaluate(()=>{window.__error=null});
+    await say(p,'Mangga');await p.click('.go');
+    assert.strictEqual(await p.locator('.lesson').count(),7,'ends on the map after 5');
+    const s=await progress(p);
+    assert.strictEqual(s.review['food|w|Manok'].good.length,1);
+    assert.strictEqual(s.review['food|w|Isda'].good.length,0);
+    await p.reload();
+    assert.strictEqual(await p.locator('.lesson').count(),7,'once a day');
+  },
+  async 'Home leaves the review and no items means no review'(){
+    const p=await open({progress:JSON.stringify({review:{'food|w|Manok':{added:'2020-01-01',good:[]}}})});
+    await p.click('.home');
+    await p.evaluate(()=>onVoice(true));
+    assert.strictEqual(await p.locator('.lesson').count(),7);
+    const q=await open({progress:JSON.stringify({review:{'food|w|Gone':{added:'2020-01-01',good:[]}}})});
+    assert.strictEqual(await q.locator('.lesson').count(),7);
+  },
+  async 'English hints are reading-sized'(){
+    const p=await open({progress:JSON.stringify({passed:{food:1}})});
+    await lessonButton(p,4);await p.locator('.level').nth(1).click();
+    assert(await p.locator('.hint').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize)<=22));
+  },
+  async 'corrupt saved data opens fresh'(){
+    const p=await open({progress:'{bad',stars:'{"food":2}'});
+    assert.strictEqual(await p.locator('.lesson').count(),7);
+    assert.strictEqual((await progress(p)).stars.food,2);
+  },
 };
 
 (async()=>{

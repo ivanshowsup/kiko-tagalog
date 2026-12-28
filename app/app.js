@@ -30,7 +30,7 @@ window.onSpeechError=why=>{
   heard=null;if(why!=='nomatch'&&micFailed)micFailed();
   m.textContent=why==='nomatch'?'I did not hear you. Try again!':why==='denied'?'No microphone. Tap instead!':'The mic is not working. Tap instead!';
 };
-window.onVoice=()=>{if(view==='map')map()};
+window.onVoice=()=>{if(view==='map'){map();daily()}};
 window.appBack=()=>{if(view==='map')return false;map();return true};
 
 function map(){
@@ -60,9 +60,9 @@ function start(l,lv){
 }
 
 function grownups(){
-  show('info',header(1,1)+`<h1>For grown-ups</h1><div class="bubble">Each lesson takes about 5 minutes: hear the words, say them, play a game, then talk with Kiko. One lesson a day is plenty. Use the words at home too!</div>`+
+  show('info',header(1,1)+`<h1>For grown-ups</h1><div class="bubble">Each topic has 3 levels. 1 Copy: hear and say words and sentences, play a game, then talk with Kiko. 2 Recall: answer using picture hints. 3 Talk: answer with no hints. The first visit of the day reviews what was missed. One level a day is plenty. Use the words at home too!</div>`+
     LESSONS.map(l=>`<div class="bubble"><b>${l.icon} ${l.name}</b><small>${l.goal}</small></div>`).join('')+
-    `<div class="bubble"><small>Stars stay on this phone. The app saves no recordings. Android's speech service listens when the mic is tapped, and may use the internet.</small></div>`,{'.home':map});
+    `<div class="bubble"><small>Progress stays on this phone. The app saves no recordings. Android's speech service listens when the mic is tapped, and may use the internet.</small></div>`,{'.home':map});
 }
 
 // 1. Hear and say each word, then each answer sentence.
@@ -144,7 +144,7 @@ function converse(){
 function ask(q,lv,done,[i,n]){
   const t=q.talk,key=talkKey(q.lesson,t.say),answers=right(t.choices);
   let aided=false,tap=false;
-  const hints=answers.map(c=>`<button class="hint">${hint(q.lesson.words,c[0])||c[1]}</button>`).join('');
+  const hints=answers.map(c=>{const pic=hint(q.lesson.words,c[0]);return `<button class="hint${pic?'':' words'}">${pic||c[1]}</button>`}).join('');
   show('ask',header(i,n)+kiko(t.say,lv===2?t.en:'')+
     `<div class="hints">${lv===2?hints:''}</div><div class="choices"></div>
     <button class="mic say">🎤 Talk</button><button class="help">🙋 Help me</button><div class="msg"></div>`,{
@@ -176,6 +176,41 @@ function ask(q,lv,done,[i,n]){
   }
 }
 
+// The first session of each day opens with what the kid missed, oldest first.
+function daily(){
+  if(state.day===day())return;
+  state.day=day();save();
+  const items=due(state,day(),Infinity).map(key=>({key,...findItem(LESSONS,key)})).filter(x=>x.lesson).slice(0,5);
+  if(!items.length)return;
+  let i=0;
+  const next=()=>{
+    if(i>=items.length)return map();
+    const item=items[i],bar=[i,items.length],done=()=>{i++;next()};
+    if(item.word)askWord(item,done,bar);else ask(item,2,done,bar);
+  };
+  next();
+}
+
+function askWord({key,word:[tl,en,pic]},done,[i,n]){
+  let aided=false;
+  show('ask',header(i,n)+kiko('Ano ito?','What is this?')+
+    `<div class="card"><div class="pic">${pic}</div></div>
+    <button class="mic say">🎤 Talk</button><button class="help">🙋 Help me</button><div class="msg"></div><div class="next end"></div>`,{
+    '.home':map,'.kiko':()=>speak('Ano ito?'),
+    '.mic':()=>listen(list=>{
+      if(!heardMatches(list,tl)){$('.msg').textContent='Hmm, say it again, or ask for help.';return}
+      if(!aided){recall(state,key,day());save()}
+      reveal('⭐ Galing!');
+    },()=>reveal('The mic is not working.')),
+    '.help':()=>{heard=null;native.stop();aided=true;missed(key);reveal('Now you say it!')}});
+  speak('Ano ito?');
+  function reveal(msg){
+    $('.msg').textContent=`${msg} ${tl} = ${en}`;speak(tl);
+    $('.next').innerHTML='<button class="go">Next ➡️</button>';
+    $('.next .go').onclick=done;
+  }
+}
+
 function finish(){
   const n=stars(mistakes);
   state.stars[lesson.id]=Math.max(n,state.stars[lesson.id]||0);
@@ -183,4 +218,4 @@ function finish(){
   show('done',`<div class="card"><div class="pic">🎉</div><b>Magaling!</b><small>You finished ${lesson.name}.</small><h1>${'⭐'.repeat(n)}</h1></div><button class="go">Back to lessons</button>`,{'.go':map});
   speak('Magaling!');
 }
-map();
+map();daily();

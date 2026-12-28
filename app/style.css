@@ -34,3 +34,4 @@ button:disabled{opacity:.5;cursor:default}
 .hints,.choices{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .hint{font-size:44px;min-width:96px;min-height:96px}
 .choices .choice{flex:1 1 100%}
+.hint.words{font-size:20px;min-width:140px}
