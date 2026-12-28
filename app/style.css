@@ -1,0 +1,31 @@
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:sans-serif;background:#fff7e6;color:#2b2140;font-size:18px}
+main{max-width:520px;margin:0 auto;padding:16px;min-height:100vh;display:flex;flex-direction:column;gap:14px}
+h1{font-size:28px;text-align:center}
+button{font:inherit;font-weight:bold;color:inherit;border:0;border-radius:18px;background:#fff;box-shadow:0 4px 0 #0002;min-height:56px;padding:10px 14px;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:none}
+.go{background:#2f9e5b;color:#fff;font-size:22px}
+.say{background:#ffcf4d}
+.top{display:flex;align-items:center;gap:12px}
+.top button{width:56px;font-size:24px}
+.bar{flex:1;height:14px;border-radius:9px;background:#0001;overflow:hidden}
+.bar i{display:block;height:100%;background:#2f9e5b}
+.kiko{display:flex;gap:10px;align-items:flex-start}
+.kiko>span{font-size:56px}
+.bubble{background:#fff;border-radius:18px;padding:12px 16px;flex:1}
+.bubble b{display:block;font-size:22px}
+small{display:block;font-size:15px;font-weight:normal;color:#6b6180}
+.me{align-self:flex-end;background:#d7f0ff;border-radius:18px;padding:12px 16px;max-width:85%;font-weight:bold}
+.lesson{display:flex;align-items:center;gap:14px;text-align:left}
+.lesson .pic{font-size:40px;width:64px;text-align:center}
+.lesson em{margin-left:auto;font-style:normal;white-space:nowrap}
+.card{background:#fff;border-radius:24px;padding:24px;text-align:center}
+.card .pic{font-size:110px;line-height:1.2}
+.card b{display:block;font-size:34px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid button{font-size:48px;min-height:100px;padding:4px}
+.right{background:#b9f0c9}.wrong{background:#ffd0d0}
+.msg{text-align:center;min-height:28px;font-weight:bold}
+.warn{background:#ffe3c2;border-radius:14px;padding:12px;font-size:16px}
+.end{margin-top:auto}
