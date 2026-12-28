@@ -3,7 +3,7 @@ const native=window.Kiko||{speak(){},listen(){onSpeechError('unavailable')},stop
 const state=load(localStorage.getItem('progress'),localStorage.getItem('stars'));
 const save=()=>localStorage.setItem('progress',JSON.stringify(state));
 save();localStorage.removeItem('stars');
-let lesson,level,cards,step,heard=null,view='map',mistakes,timer;
+let lesson,level,cards,step,heard=null,micFailed=null,view='map',mistakes,timer;
 const day=()=>today(new Date());
 const missed=key=>{miss(state,key,day());save()};
 const wordKey=(l,w)=>`${l.id}|w|${w}`,talkKey=(l,q)=>`${l.id}|t|${q}`;
@@ -20,12 +20,14 @@ function show(name,html,on={}){
 const header=(i,n)=>`<div class="top"><button class="home" aria-label="Home">🏠</button><div class="bar"><i style="width:${100*i/n}%"></i></div></div>`;
 const kiko=(tl,en)=>`<div class="kiko"><span>🐃</span><div class="bubble"><b>${tl}</b><small>${en}</small></div></div>`;
 
-function listen(cb){
-  const m=$('.msg');heard=cb;m.textContent='👂 Listening...';native.listen();
+// broken() runs when the mic cannot be used at all, not when it just heard nothing.
+function listen(cb,broken){
+  const m=$('.msg');heard=cb;micFailed=broken;m.textContent='👂 Listening...';native.listen();
 }
 window.onHeard=list=>{const cb=heard;heard=null;if(cb)cb(list)};
 window.onSpeechError=why=>{
-  heard=null;const m=$('.msg');if(!m)return;
+  const m=$('.msg');if(!heard||!m)return;
+  heard=null;if(why!=='nomatch'&&micFailed)micFailed();
   m.textContent=why==='nomatch'?'I did not hear you. Try again!':why==='denied'?'No microphone. Tap instead!':'The mic is not working. Tap instead!';
 };
 window.onVoice=()=>{if(view==='map')map()};
@@ -54,7 +56,7 @@ function start(l,lv){
   // Level 1 teaches the words, then the sentences that answer Kiko.
   cards=l.words.map(([tl,en,pic])=>({tl,en,pic,key:wordKey(l,tl)})).concat(
     l.talk.flatMap(t=>right(t.choices).map(c=>({tl:c[0],en:c[1],pic:hint(l.words,c[0])||'💬',key:talkKey(l,t.say),asked:t}))));
-  learn();
+  if(lv===1)learn();else converse();
 }
 
 function grownups(){
@@ -122,6 +124,56 @@ function answer([tl,en,reply,replyEn,ok]){
     '.home':map,'.kiko':(_,i)=>speak(i?reply:t.say),
     '.go':()=>{if(++step<lesson.talk.length)talk();else finish()}});
   speak(reply);
+}
+
+// Levels 2 and 3: the kid answers without seeing the Tagalog.
+function converse(){
+  const queue=level===2?lesson.talk.map(talk=>({lesson,talk})):talkSet(LESSONS,LESSONS.indexOf(lesson),state);
+  let i=0,aided=false;
+  const next=()=>ask(queue[i],level,a=>{
+    aided=aided||a;
+    if(++i<queue.length)return next();
+    if(!aided){passLevel(state,lesson.id,level);save()}
+    show('done',`<div class="card"><div class="pic">${aided?'💪':'🎉'}</div><b>Magaling!</b><small>${aided?'Good practice! Try again without help.':`Level ${level} done!`}</small></div><button class="go">Back to lessons</button>`,{'.go':map});
+    speak('Magaling!');
+  },[i,queue.length]);
+  next();
+}
+
+// One question: q is {lesson,talk}; done(aided) runs after a right answer.
+function ask(q,lv,done,[i,n]){
+  const t=q.talk,key=talkKey(q.lesson,t.say),answers=right(t.choices);
+  let aided=false,tap=false;
+  const hints=answers.map(c=>`<button class="hint">${hint(q.lesson.words,c[0])||c[1]}</button>`).join('');
+  show('ask',header(i,n)+kiko(t.say,lv===2?t.en:'')+
+    `<div class="hints">${lv===2?hints:''}</div><div class="choices"></div>
+    <button class="mic say">🎤 Talk</button><button class="help">🙋 Help me</button><div class="msg"></div>`,{
+    '.home':map,'.kiko':()=>speak(t.say),
+    '.mic':()=>listen(list=>{
+      const found=bestMatch(list,t.choices.map(c=>c[0]));
+      if(found<0)$('.msg').textContent='Hmm, say it again, or ask for help.';else reply(t.choices[found]);
+    },()=>{tap=true;if(!$('.hint'))$('.hints').innerHTML=hints;bindHints()}),
+    '.help':()=>{
+      heard=null;native.stop();aided=true;missed(key);
+      $('.msg').textContent='Now you say it!';
+      $('.choices').innerHTML=answers.map(c=>`<button class="choice">${c[0]}<small>${c[1]}</small></button>`).join('');
+      document.querySelectorAll('.choice').forEach((el,k)=>el.onclick=()=>reply(answers[k]));
+      speak(answers.map(c=>c[0]).join(' '));
+    }});
+  function bindHints(){
+    document.querySelectorAll('.hint').forEach((el,k)=>el.onclick=()=>{if(tap)reply(answers[k])});
+  }
+  bindHints();
+  speak(t.say);
+  function reply([tl,en,back,backEn,ok]){
+    if(ok===0){aided=true;missed(key);$('.msg').textContent=`${back} (${backEn}) Try again!`;speak(back);return}
+    if(!aided){recall(state,key,day());save()}
+    show('ask',header(i+1,n)+kiko(t.say,lv===2?t.en:'')+
+      `<div class="me">${tl}<small>${en}</small></div>`+kiko(back,backEn)+
+      `<button class="go end">Next ➡️</button>`,{
+      '.home':map,'.kiko':(_,k)=>speak(k?back:t.say),'.go':()=>done(aided)});
+    speak(back);
+  }
 }
 
 function finish(){

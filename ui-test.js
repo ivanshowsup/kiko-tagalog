@@ -56,6 +56,83 @@ const tests={
     assert(await p.locator('.level').nth(1).isEnabled());
     assert(await p.locator('.level').nth(2).isDisabled());
   },
+  async 'level 2 shows hints, not answers, and passes when all are said'(){
+    const p=await open({progress:JSON.stringify({passed:{greet:1}})});
+    await lessonButton(p,0);await p.locator('.level').nth(1).click();
+    for(const t of L[0].talk){
+      const seen=await text(p);
+      assert(seen.includes(t.say)&&seen.includes(t.en),'question and its English');
+      for(const c of t.choices)assert(!seen.includes(c[0].replace(/[.!]$/,'')),'no answer shown: '+c[0]);
+      assert.strictEqual(await p.locator('.hint').count(),t.choices.length);
+      await say(p,t.choices[0][0]);
+      assert((await text(p)).includes(t.choices[0][2]));
+      await p.click('.go');
+    }
+    assert((await text(p)).includes('Level 2 done'));
+    assert.strictEqual((await progress(p)).passed.greet,2);
+  },
+  async 'level 3 has no hints or English and mixes earlier lessons'(){
+    const p=await open({progress:JSON.stringify({passed:{greet:1,family:2}})});
+    await lessonButton(p,1);await p.locator('.level').nth(2).click();
+    const all=[...L[1].talk,...L[0].talk];
+    for(let i=0;i<L[1].talk.length+1;i++){
+      const asked=await p.innerText('.kiko b');
+      const t=all.find(q=>q.say===asked);
+      assert(!(await text(p)).includes(t.en));
+      assert.strictEqual(await p.locator('.hint').count(),0);
+      await say(p,t.choices[0][0]);await p.click('.go');
+    }
+    assert.strictEqual((await progress(p)).passed.family,3);
+  },
+  async 'help shows the answers and the level is not passed'(){
+    const p=await open({progress:JSON.stringify({passed:{greet:1}})});
+    await lessonButton(p,0);await p.locator('.level').nth(1).click();
+    for(const t of L[0].talk){
+      await p.click('.help');
+      assert((await text(p)).includes(t.choices[0][0]));
+      assert((await p.evaluate(()=>Kiko.spoken.at(-1))).includes(t.choices[0][0]));
+      await say(p,t.choices[0][0]);await p.click('.go');
+    }
+    assert((await text(p)).includes('without help'));
+    const s=await progress(p);
+    assert.strictEqual(s.passed.greet,1);
+    assert(s.review['greet|t|Kumusta ka?']);
+  },
+  async 'unmatched speech and wrong facts keep the question up'(){
+    const p=await open({progress:JSON.stringify({passed:{numbers:1}})});
+    await lessonButton(p,2);await p.locator('.level').nth(1).click();
+    await say(p,'saging');
+    assert((await text(p)).includes(L[2].talk[0].say));
+    assert.deepStrictEqual((await progress(p)).review,{});
+    await say(p,L[2].talk[0].choices[0][0]);await p.click('.go');
+    await say(p,'Tatlo po');
+    assert((await text(p)).includes('Hala! Dalawa lang!'));
+    assert((await text(p)).includes(L[2].talk[1].say));
+    assert.strictEqual(await p.locator('.go').count(),0);
+    assert((await progress(p)).review['numbers|t|Ilan ang mata mo?']);
+  },
+  async 'a broken mic lets the kid tap picture hints'(){
+    for(const why of ['denied','unavailable','error']){
+      const p=await open({progress:JSON.stringify({passed:{greet:2}})});
+      await lessonButton(p,0);await p.locator('.level').nth(2).click();
+      for(let i=0;i<L[0].talk.length;i++){
+        await p.evaluate(w=>{window.__error=w},why);
+        await p.click('.mic');await p.locator('button.hint').first().click();await p.click('.go');
+      }
+      assert.strictEqual((await progress(p)).passed.greet,3,why);
+    }
+  },
+  async 'a late mic result after help or home changes nothing'(){
+    const p=await open({progress:JSON.stringify({passed:{greet:1}})});
+    await lessonButton(p,0);await p.locator('.level').nth(1).click();
+    await p.evaluate(()=>{window.__hold=true});
+    await p.click('.mic');await p.click('.help');
+    await p.evaluate(()=>onHeard(['Magandang umaga po']));
+    assert.strictEqual(await p.locator('.go').count(),0);
+    await p.click('.mic');await p.click('.home');
+    await p.evaluate(()=>onHeard(['Magandang umaga po']));
+    assert.strictEqual(await p.locator('.lesson').count(),7);
+  },
 };
 
 (async()=>{
