@@ -4,6 +4,15 @@ const native=window.Kiko||{speak(){},speakEnglish(){},listen(){onSpeechError('un
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
 const done=load('stars'),place=load('place');
 for(const k in done)done[k]=Math.max(0,Math.min(3,Math.floor(+done[k])||0));
+// What the child has met: {word: {box, due}}.
+const WORDS=LESSONS.flatMap(l=>l.words);
+const memory=load('words');
+const today=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+const remember=()=>localStorage.setItem('words',JSON.stringify(memory));
+for(const k in memory)if(!(WORDS.some(w=>w[0]===k)&&memory[k]&&Number.isInteger(memory[k].box)&&memory[k].box>=0&&memory[k].box<=5&&Number.isInteger(memory[k].due)))delete memory[k];
+// Lessons finished before review existed start out due.
+for(const l of LESSONS)if(done[l.id])for(const [w] of l.words)if(!memory[w])memory[w]={box:1,due:today()};
+remember();
 let lesson,stage,step,order,played,mistakes,heard=null,listening=false,view='map',timer;
 
 const HELP={
@@ -12,7 +21,8 @@ const HELP={
   learn:'Tap the speaker to listen. Tap the microphone and say the word. Then tap the green arrow.',
   game:'Listen to the word. Then tap the picture that matches.',
   talk:'Kiko is talking to you. Tap the microphone and answer, or tap an answer.',
-  answer:'Tap the green arrow to go on.'};
+  answer:'Tap the green arrow to go on.',
+  review:'Look at the picture. Tap the microphone and say the word in Tagalog. If you are not sure, tap show choices.'};
 
 // Kiko stays quiet while the mic is open, so it never hears itself.
 const speak=t=>{if(!listening)native.speak(t)};
@@ -67,18 +77,21 @@ function saved(l){
 function map(){
   const warn=native.voiceOk()?'':`<div class="warn">🔇 Grown-ups: this phone has no Filipino voice yet. <button class="voice">Get the voice</button></div>`;
   const next=LESSONS.find(l=>!done[l.id]);
-  show('map',`<div class="top"><h1>🐃 Kiko</h1>${help}</div>${kiko('Kumusta! Ako si Kiko.','Hi! I am Kiko. Pick a lesson.')}${warn}`+
+  const n=dueWords(memory,today(),8).length;
+  const again=n?`<button class="review say">🔁 Review with Kiko<small>${n} word${n>1?'s':''}</small></button>`:'';
+  show('map',`<div class="top"><h1>🐃 Kiko</h1>${help}</div>${kiko('Kumusta! Ako si Kiko.','Hi! I am Kiko. Pick a lesson.')}${warn}${again}`+
     LESSONS.map(l=>`<button class="lesson${l===next?' next':''}"><span class="pic">${l.icon}</span><span>${l.name}<small>${saved(l)?'⏸ Keep going':l===next?'▶ Start here':l.words.length+' words'}</small></span><em>${'⭐'.repeat(done[l.id]||0)}</em></button>`).join('')+
     `<button class="info">For grown-ups</button>`,{
     '.lesson':(_,i)=>open(LESSONS[i]),
+    '.review':startReview,
     '.info':grownups,'.voice':()=>native.installVoice(),
     '.kiko':()=>speak('Kumusta! Ako si Kiko.')});
 }
 
 function grownups(){
-  show('info',`<div class="top">${home}</div><h1>For grown-ups</h1><div class="bubble">Each lesson takes about 5 minutes: hear the words, say them, play a game, then talk with Kiko. One lesson a day is plenty. Use the words at home too!</div>`+
+  show('info',`<div class="top">${home}</div><h1>For grown-ups</h1><div class="bubble">Each lesson takes about 5 minutes: hear the words, say them, play a game, then talk with Kiko. One new lesson a day is plenty, plus the short review when it appears: words come back after a day, then less often as your child remembers them. Use the words at home too!</div>`+
     LESSONS.map(l=>`<div class="bubble"><b>${l.icon} ${l.name}</b><small>${l.goal}</small></div>`).join('')+
-    `<div class="bubble"><small>Stars and your place in a lesson stay on this phone. The app saves no recordings. Android's speech service listens when the mic is tapped, and may use the internet.</small></div>`);
+    `<div class="bubble"><small>Stars, your place in a lesson and how well each word is remembered stay on this phone. The app saves no recordings. Android's speech service listens when the mic is tapped, and may use the internet.</small></div>`);
 }
 
 function open(l){
@@ -128,14 +141,15 @@ function game(){
   played=true;save();
   const word=lesson.words[order[step]];
   const picks=shuffle([word,...shuffle(lesson.words.filter(w=>w!==word)).slice(0,2)]);
-  let solved=false;
+  let solved=false,slipped=false;
   show('game',header()+title('find the picture')+kiko('Nasaan ang…','👂 Listen, then 👆 tap the picture.')+
     `<button class="hear say">🔊 ${word[0]}</button><div class="grid">${picks.map(p=>`<button class="pick" aria-label="${p[1]}">${p[2]}</button>`).join('')}</div>${msg}`,{
     '.hear':()=>speak(word[0]),
     '.pick':(el,i)=>{
       if(solved||el.classList.contains('wrong'))return;
-      if(picks[i]!==word){mistakes++;save();el.classList.add('wrong');$('.msg').textContent=`That is "${picks[i][0]}". Try again!`;speak(picks[i][0]);return}
-      solved=true;el.classList.add('right');$('.msg').textContent=`Tama! ${word[0]} = ${word[1]}`;speak('Tama!');
+      if(picks[i]!==word){mistakes++;slipped=true;save();el.classList.add('wrong');$('.msg').textContent=`That is "${picks[i][0]}". Try again!`;speak(picks[i][0]);return}
+      solved=true;el.classList.add('right');
+      if(!memory[word[0]]){memory[word[0]]={box:slipped?0:1,due:today()+1};remember()}$('.msg').textContent=`Tama! ${word[0]} = ${word[1]}`;speak('Tama!');
       const last=step+1===order.length;
       if(last)save('talk',0);else save('game',step+1);
       timer=setTimeout(()=>{if(last){stage='talk';step=0;talk()}else{step++;game()}},1500);
@@ -168,6 +182,54 @@ function answer([tl,en,reply,replyEn]){
     '.kiko':(_,i)=>speak(i?reply:t.say),
     '.go':()=>{if(++step<lesson.talk.length)talk();else finish()}});
   speak(reply);
+}
+
+// Daily review: see the picture, say the word from memory.
+let queue,total,asked,missed;
+function startReview(){
+  queue=dueWords(memory,today(),8).map(k=>WORDS.find(w=>w[0]===k));
+  total=queue.length;asked=0;missed=new Set();
+  ask();
+}
+const reviewTop=()=>`<div class="top">${home}<div class="bar"><i style="width:${100*asked/(asked+queue.length)}%"></i></div>${help}</div><h1 class="sr">Review</h1>`;
+function ask(){
+  if(!queue.length){
+    const left=dueWords(memory,today(),WORDS.length).length;
+    const after=left?`${left} more ${left>1?'are':'is'} waiting whenever you like.`:'Come back tomorrow!';
+    show('done',`<div class="card"><div class="pic">🌟</div><h1>Magaling!</h1><small>You reviewed ${total} word${total>1?'s':''}. ${after}</small></div><button class="go">Back home</button>`,{'.go':map});
+    return speak('Magaling!');
+  }
+  const [tl,en,pic]=queue[0];
+  show('review',reviewTop()+kiko('Paano ito sabihin?','How do you say this in Tagalog?')+
+    `<div class="card"><div class="pic">${pic}</div><small>${en}</small></div>
+    <button class="mic say">🎤 Say it</button><button class="choices-btn">👀 Show choices</button>${msg}`,{
+    '.kiko':()=>speak('Paano ito sabihin?'),
+    // The mic often mishears children, so a miss here only asks again.
+    '.mic':()=>listen(list=>{if(heardMatches(list,tl))settle(true);else $('.msg').textContent='Try again, or tap show choices.'}),
+    '.choices-btn':options});
+}
+function options(){
+  const word=queue[0],[tl,en,pic]=word;
+  const opts=shuffle([word,...shuffle(WORDS.filter(w=>w[0]!==tl&&w[1]!==en)).slice(0,2)]);
+  show('review',reviewTop()+kiko('Paano ito sabihin?','Tap the Tagalog word.')+
+    `<div class="card"><div class="pic">${pic}</div><small>${en}</small></div>`+
+    opts.map(o=>`<button class="opt">${o[0]}</button>`).join(''),
+    {'.opt':(_,i)=>settle(opts[i]===word&&'hint')});
+}
+// Only the first try in a round changes when a word comes back.
+function settle(right){
+  const word=queue.shift(),[tl,en,pic]=word;
+  if(!missed.has(tl)){
+    memory[tl]=review(memory[tl],right,today());remember();
+    if(!right){missed.add(tl);queue.push(word)}
+  }
+  if(queue[queue.length-1]!==word)asked++; // a missed word is still to come
+  show('answer',reviewTop()+
+    `<div class="card ${right?'right':'wrong'}"><div class="pic">${pic}</div><b>${tl}</b><small>${en}</small></div>
+    <div class="msg" role="status">${right?'⭐ Tama!':'Let us try that one again soon.'}</div>
+    <button class="hear">🔊 Hear it</button><button class="go end">Next ➡️</button>`,
+    {'.hear':()=>speak(tl),'.go':ask});
+  speak(tl);
 }
 
 // Stars come from the game, so a talk-only replay leaves them alone.

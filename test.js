@@ -14,7 +14,13 @@ assert(heardMatches(['8 taon na po ako'],'Walong taon na po ako'));
 assert.strictEqual(bestMatch(['pitong taon na po ako'],['Walong taon na po ako','Pitong taon na po ako']),1);
 assert.strictEqual(bestMatch(['opo may ate ako'],['Opo, may kuya ako','Opo, may ate ako']),1);
 assert.deepStrictEqual([stars(0),stars(2),stars(5)],[3,2,1]);
-assert.strictEqual(L.length,7);
+assert.strictEqual(L.length,14);
+const vocab=L.flatMap(l=>l.words.map(w=>w[0]));
+assert.strictEqual(new Set(vocab).size,vocab.length,'each word taught once');
+assert.strictEqual(new Set(L.map(l=>l.id)).size,L.length);
+// No taught word may pass for another.
+const clash=vocab.flatMap(a=>vocab.filter(b=>a!==b&&heardMatches([a],b)).map(b=>a+'>'+b));
+assert.deepStrictEqual(clash,[]);
 for(const l of L){
   assert(l.id&&l.name&&l.icon&&l.goal&&l.words.length>=5&&l.talk.length>=3,l.id);
   l.words.forEach(w=>assert(w.length===3&&w.every(Boolean),l.id+w));
@@ -38,4 +44,22 @@ assert(heardMatches(['lola lola'],'Lola'),'repeating is fine');
 assert(heardMatches(['dalawa dalawa'],'Dalawa'));
 assert.strictEqual(bestMatch(['hindi po busog pa ako'],L[4].talk[0].choices.map(c=>c[0])),1,'a no answer may start with hindi');
 assert.strictEqual(bestMatch(['hindi po wala'],L[1].talk[1].choices.map(c=>c[0])),2);
+// Daily review: right answers come back later, missed ones tomorrow.
+const {review,dueWords}=require('./app/logic.js');
+let m={box:1,due:100};
+m=review(m,true,100);assert.deepStrictEqual(m,{box:2,due:103});
+m=review(m,true,103);assert.deepStrictEqual(m,{box:3,due:110});
+assert.deepStrictEqual(review(m,false,110),{box:0,due:111});
+assert.deepStrictEqual(review({box:5,due:1},true,200),{box:5,due:230},'longest gap is a month');
+const mem={a:{box:3,due:10},b:{box:0,due:12},c:{box:1,due:20},d:{box:0,due:9}};
+assert.deepStrictEqual(dueWords(mem,12,8),['d','b','a'],'weakest then oldest, nothing early');
+assert.deepStrictEqual(dueWords(mem,12,2),['d','b']);
+// "pong" is "po" with a linker, so it is optional too.
+assert.strictEqual(bestMatch(['gusto ko maglaro'],L[12].talk[0].choices.map(c=>c[0])),0);
+assert.strictEqual(bestMatch(['gusto ko po magbasa'],L[12].talk[0].choices.map(c=>c[0])),1);
+// Picking from choices keeps the word where it is.
+assert.deepStrictEqual(review({box:2,due:5},'hint',10),{box:2,due:13});
+// Old Android WebViews cannot parse newer syntax.
+for(const f of ['app','logic','lessons'])assert(!/\?\.|\?\?/.test(require('fs').readFileSync(__dirname+'/app/'+f+'.js','utf8')),f);
+assert.strictEqual(L.find(l=>l.id==='clothes').words[0][1],'Clothes');
 console.log('OK');

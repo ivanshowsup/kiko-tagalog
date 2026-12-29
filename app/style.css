@@ -36,6 +36,7 @@ small{display:block;font-size:15px;font-weight:normal;color:var(--soft)}
 .end{margin-top:auto}
 .top h1{flex:1}
 .go small,.say small{color:inherit}
+.card.right small,.card.wrong small{color:#2b2140}
 .lesson.next{outline:4px solid #2f9e5b}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* A phone held sideways */

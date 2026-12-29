@@ -1,7 +1,7 @@
 // Forgiving matching for a child's speech.
 const NUM={isa:1,dalawa:2,tatlo:3,apat:4,lima:5,anim:6,pito:7,pitong:7,walo:8,walong:8,siyam:9,sampu:10,sampung:10,dalawang:2,tatlong:3,limang:5};
 const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9ñ ]/g,' ').split(/\s+/)
-  .filter(w=>w&&w!=='po').map(w=>NUM[w]||w).join(' ');
+  .filter(w=>w&&w!=='po'&&w!=='pong').map(w=>NUM[w]||w).join(' ');
 function dist(a,b){
   let row=[...Array(b.length+1).keys()];
   for(let i=1;i<=a.length;i++){
@@ -10,8 +10,9 @@ function dist(a,b){
   }
   return row[b.length];
 }
+const CLOSE=['lola','lolo','pula','pusa','ulan','ulap','kama','kamay'];
 // Numbers, and words one letter apart that mean different things, must be exact.
-const exact=s=>[...new Set(s.split(' ').filter(w=>/^\d+$/.test(w)||w==='lola'||w==='lolo'))].join(' ');
+const exact=s=>[...new Set(s.split(' ').filter(w=>/^\d+$/.test(w)||CLOSE.includes(w)))].join(' ');
 // "Hindi" (no) turns a yes into a no, but is a fine start to an answer that already says no.
 const negated=(h,w)=>/\bhindi\b/.test(h)&&!/\b(hindi|wala|busog)\b/.test(w);
 // Index of the closest wanted phrase, or -1.
@@ -28,4 +29,10 @@ function bestMatch(heard,wanted){
 }
 const heardMatches=(heard,wanted)=>bestMatch(heard,[wanted])===0;
 const stars=mistakes=>mistakes===0?3:mistakes<=2?2:1;
-if(typeof module!=='undefined')module.exports={bestMatch,heardMatches,stars};
+// Daily review: a word known better waits longer. Days are whole numbers.
+const GAPS=[1,1,3,7,14,30];
+// right: true from memory, 'hint' picked from choices (stays put), false missed.
+const review=(e,right,today)=>{const box=right==='hint'?e.box:right?Math.min(e.box+1,5):0;return{box,due:today+GAPS[box]}};
+const dueWords=(mem,today,max)=>Object.keys(mem).filter(k=>mem[k].due<=today)
+  .sort((a,b)=>mem[a].box-mem[b].box||mem[a].due-mem[b].due).slice(0,max);
+if(typeof module!=='undefined')module.exports={bestMatch,heardMatches,stars,review,dueWords};
