@@ -1,5 +1,5 @@
 // Forgiving matching for a child's speech.
-const NUM={isa:1,dalawa:2,tatlo:3,apat:4,lima:5,anim:6,pito:7,pitong:7,walo:8,walong:8,siyam:9};
+const NUM={isa:1,dalawa:2,tatlo:3,apat:4,lima:5,anim:6,pito:7,pitong:7,walo:8,walong:8,siyam:9,sampu:10,sampung:10,dalawang:2,tatlong:3,limang:5};
 const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9ñ ]/g,' ').split(/\s+/)
   .filter(w=>w&&w!=='po').map(w=>NUM[w]||w).join(' ');
 function dist(a,b){
@@ -10,11 +10,16 @@ function dist(a,b){
   }
   return row[b.length];
 }
+// Numbers, and words one letter apart that mean different things, must be exact.
+const exact=s=>[...new Set(s.split(' ').filter(w=>/^\d+$/.test(w)||w==='lola'||w==='lolo'))].join(' ');
+// "Hindi" (no) turns a yes into a no, but is a fine start to an answer that already says no.
+const negated=(h,w)=>/\bhindi\b/.test(h)&&!/\b(hindi|wala|busog)\b/.test(w);
 // Index of the closest wanted phrase, or -1.
 function bestMatch(heard,wanted){
   let best=-1,score=1;
   wanted.map(norm).forEach((w,i)=>heard.map(norm).forEach(h=>{
     if(!h||!w)return;
+    if((exact(w)&&exact(h)!==exact(w))||negated(h,w))return;
     const d=(' '+h+' ').includes(' '+w+' ')?0:dist(h,w);
     const s=d/w.length, ok=d===0||(w.length>=4&&d<=Math.max(1,Math.floor(w.length*0.2)));
     if(ok&&s<score){score=s;best=i;}

@@ -2,7 +2,13 @@
 # Builds out/kiko.apk. Needs ANDROID_HOME with platform 36 and build-tools, and JDK 17+.
 set -e
 cd "$(dirname "$0")"
-BT="$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)"
+: "${ANDROID_HOME:?set ANDROID_HOME to your Android SDK folder}"
+# A new key cannot update an installed Kiko, so never make one by accident.
+if [ ! -f kiko.keystore ] && [ "$NEW_KEY" != 1 ]; then
+  echo "kiko.keystore is missing. Copy the original here, or run with NEW_KEY=1 for a first install." >&2
+  exit 1
+fi
+BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
 JAR="$ANDROID_HOME/platforms/android-36/android.jar"
 node test.js
 rm -rf out && mkdir -p out/classes out/dex

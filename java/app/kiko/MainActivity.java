@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.os.Bundle;
 import android.speech.RecognitionListener;
@@ -11,6 +12,7 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
@@ -25,18 +27,23 @@ public class MainActivity extends Activity {
     private TextToSpeech tts;
     private SpeechRecognizer ears;
     private volatile boolean voiceOk = true;
+    private boolean listening; // UI thread only
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        int background = night ? 0xFF1C1830 : 0xFFFFF7E6;
+        web.setBackgroundColor(background);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.addJavascriptInterface(new Bridge(), "Kiko");
 
         // Keep the page clear of the status and navigation bars.
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFFFFF7E6);
+        root.setBackgroundColor(background);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             if (android.os.Build.VERSION.SDK_INT >= 30) {
                 Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
@@ -46,6 +53,12 @@ public class MainActivity extends Activity {
         });
         root.addView(web);
         setContentView(root);
+        // From Android 15 the page colour sits behind the system bars, so light pages need dark icons.
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            int dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            getWindow().getInsetsController().setSystemBarsAppearance(night ? 0 : dark, dark);
+        }
         web.loadUrl("file:///android_asset/index.html");
     }
 
@@ -64,7 +77,11 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        if (ears != null) ears.cancel();
+        if (listening) {
+            listening = false;
+            ears.cancel(); // sends no result, so tell the page
+            fail("cancelled");
+        }
         if (tts != null) tts.stop();
         super.onPause();
     }
@@ -92,6 +109,7 @@ public class MainActivity extends Activity {
     }
 
     private void startListening() {
+        if (listening) return;
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             fail("unavailable");
             return;
@@ -100,10 +118,12 @@ public class MainActivity extends Activity {
             ears = SpeechRecognizer.createSpeechRecognizer(this);
             ears.setRecognitionListener(new RecognitionListener() {
                 @Override public void onResults(Bundle results) {
+                    listening = false;
                     ArrayList<String> heard = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     js("onHeard(" + (heard == null ? "[]" : new JSONArray(heard).toString()) + ")");
                 }
                 @Override public void onError(int error) {
+                    listening = false;
                     fail(error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
                             ? "nomatch"
                             : error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? "denied" : "error");
@@ -118,6 +138,7 @@ public class MainActivity extends Activity {
             });
         }
         if (tts != null) tts.stop(); // don't let Kiko hear itself
+        listening = true;
         ears.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fil-PH")
@@ -136,6 +157,15 @@ public class MainActivity extends Activity {
             if (voiceOk && tts != null) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "kiko");
         }
 
+        /** Reads instructions aloud for children who cannot read them yet. */
+        @JavascriptInterface
+        public void speakEnglish(String text) {
+            if (tts == null) return;
+            tts.setLanguage(Locale.US);
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "help");
+            tts.setLanguage(new Locale("fil", "PH"));
+        }
+
         @JavascriptInterface
         public void listen() {
             runOnUiThread(() -> {
@@ -146,9 +176,11 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void stop() {
+            // Stop the voice now: posted to the UI thread it could cut off the next screen's words.
+            if (tts != null) tts.stop();
             runOnUiThread(() -> {
+                listening = false;
                 if (ears != null) ears.cancel();
-                if (tts != null) tts.stop();
             });
         }
 
