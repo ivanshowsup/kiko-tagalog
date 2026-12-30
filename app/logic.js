@@ -36,4 +36,24 @@ const GAPS=[1,1,3,7,14,30];
 const review=(e,right,today)=>{const box=right==='hint'?e.box:right?Math.min(e.box+1,5):0;return{box,due:today+GAPS[box]}};
 const dueWords=(mem,today,max)=>Object.keys(mem).filter(k=>mem[k].due<=today)
   .sort((a,b)=>mem[a].box-mem[b].box||mem[a].due-mem[b].due).slice(0,max);
-if(typeof module!=='undefined')module.exports={bestMatch,heardMatches,stars,review,dueWords};
+// The lesson word used in a sentence, or null.
+function wordIn(words,tagalog){
+  const said=' '+norm(tagalog)+' ';
+  return words.filter(w=>said.includes(' '+norm(w[0])+' ')).sort((a,b)=>b[0].length-a[0].length)[0]||null;
+}
+const hint=(words,tagalog)=>(wordIn(words,tagalog)||[])[2]||null;
+// Which choice the child said: the whole sentence, or else just its key word ("Manok po").
+function answerIndex(heard,choices,words){
+  const whole=bestMatch(heard,choices.map(c=>c[0]));
+  if(whole>=0||!words)return whole;
+  return bestMatch(heard,choices.map(c=>(wordIn(words,c[0])||[''])[0]));
+}
+// Answers that are not factually wrong.
+const right=choices=>choices.filter(c=>c[4]!==0);
+// A lesson's questions, plus one from each of up to 2 earlier lessons the child has finished.
+function talkSet(lessons,index,passed){
+  const own=lessons[index].talk.map(talk=>({lesson:lessons[index],talk}));
+  const earlier=lessons.slice(0,index).filter(l=>passed[l.id]>=1).slice(-2).reverse();
+  return own.concat(earlier.map(lesson=>({lesson,talk:lesson.talk[Math.floor(Math.random()*lesson.talk.length)]})));
+}
+if(typeof module!=='undefined')module.exports={bestMatch,heardMatches,stars,review,dueWords,hint,answerIndex,right,talkSet};

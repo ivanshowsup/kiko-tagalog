@@ -26,7 +26,7 @@ for(const l of L){
   l.words.forEach(w=>assert(w.length===3&&w.every(Boolean),l.id+w));
   assert.strictEqual(new Set(l.words.map(w=>w[2])).size,l.words.length,'pictures differ in '+l.id);
   l.talk.forEach(t=>{assert(t.say&&t.en&&t.choices.length);t.choices.forEach((c,i)=>{
-    assert(c.length===4&&c.every(Boolean));
+    assert((c.length===4||c.length===5)&&c.slice(0,4).every(Boolean));
     assert.strictEqual(bestMatch([c[0]],t.choices.map(x=>x[0])),i,c[0]);});});
 }
 // Words and numbers that differ by one letter are different answers.
@@ -80,4 +80,18 @@ assert(!heardMatches(['hindi gutom na ako'],'Opo, gutom na ako'));
 // Nothing spoken aloud carries a picture.
 for(const t of S.concat(L).flatMap(x=>x.talk))for(const line of [t.say,...t.choices.flatMap(c=>[c[0],c[2]])])
   assert(!/\p{Extended_Pictographic}/u.test(line),line);
+// From version 1.1: key-word answers, picture hints, wrong answers, mixed-in questions.
+const {hint,right,answerIndex,talkSet}=require('./app/logic.js');
+assert.strictEqual(hint(L[4].words,'Gusto ko po ng manok.'),'🍗');
+assert.strictEqual(hint(L[2].words,'Walong taon na po ako.'),null);
+assert.strictEqual(right(L[2].talk[1].choices).length,1,'three eyes is wrong');
+const food=L[4],eat=food.talk[1].choices;
+assert.strictEqual(answerIndex(['manok po'],eat,food.words),0,'the key word alone answers');
+assert.strictEqual(answerIndex(['isda'],eat,food.words),1);
+assert.strictEqual(answerIndex(['saging po'],eat,food.words),-1);
+assert.strictEqual(answerIndex(['may ate po'],L[1].talk[1].choices,L[1].words),1);
+assert.strictEqual(answerIndex(['hindi mabuti'],L[0].talk[1].choices,L[0].words),-1);
+assert.strictEqual(answerIndex(['oo tara'],S[3].talk[0].choices),0,'stories have no word list');
+assert.strictEqual(talkSet(L,0,{}).length,L[0].talk.length);
+assert.deepStrictEqual(talkSet(L,3,{greet:1,family:1,numbers:1}).map(q=>q.lesson.id),['colors','colors','colors','numbers','family']);
 console.log('OK');
