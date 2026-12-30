@@ -3,7 +3,10 @@ const native=window.Kiko||{speak(){},speakEnglish(){},listen(){onSpeechError('un
 // Saved data is only trusted as far as it makes sense.
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
 const done=load('stars'),place=load('place'),told=load('stories');
+// Version 1.1 kept stars under 'progress'. It is left there untouched.
+for(const [k,v] of Object.entries(load('progress').stars||{}))done[k]=Math.max(+done[k]||0,+v||0);
 for(const k in done)done[k]=Math.max(0,Math.min(3,Math.floor(+done[k])||0));
+localStorage.setItem('stars',JSON.stringify(done));
 // What the child has met: {word: {box, due}}.
 const WORDS=LESSONS.flatMap(l=>l.words);
 const memory=load('words');
