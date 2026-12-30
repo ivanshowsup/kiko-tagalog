@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s);
 const native=window.Kiko||{speak(){},speakEnglish(){},listen(){onSpeechError('unavailable')},stop(){},voiceOk:()=>true,installVoice(){}};
 // Saved data is only trusted as far as it makes sense.
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
-const done=load('stars'),place=load('place');
+const done=load('stars'),place=load('place'),told=load('stories');
 for(const k in done)done[k]=Math.max(0,Math.min(3,Math.floor(+done[k])||0));
 // What the child has met: {word: {box, due}}.
 const WORDS=LESSONS.flatMap(l=>l.words);
@@ -16,11 +16,11 @@ remember();
 let lesson,stage,step,order,played,mistakes,heard=null,listening=false,view='map',timer;
 
 const HELP={
-  map:'Tap a picture to start a lesson.',
+  map:'Tap a picture to start a lesson or a story.',
   choose:'Tap where you want to start.',
   learn:'Tap the speaker to listen. Tap the microphone and say the word. Then tap the green arrow.',
   game:'Listen to the word. Then tap the picture that matches.',
-  talk:'Kiko is talking to you. Tap the microphone and answer, or tap an answer.',
+  talk:'Listen. Tap the microphone and answer, or tap an answer.',
   answer:'Tap the green arrow to go on.',
   review:'Look at the picture. Tap the microphone and say the word in Tagalog. If you are not sure, tap show choices.'};
 
@@ -40,12 +40,12 @@ const home='<button class="home" aria-label="Home">🏠</button>';
 const help='<button class="help" aria-label="Help">❓</button>';
 // One bar for the whole lesson: hear and say, then the game, then the talk.
 const header=(extra=0)=>{
-  const w=lesson.words.length,before={learn:0,game:w,talk:2*w}[stage];
+  const w=(lesson.words||[]).length,before={learn:0,game:w,talk:2*w}[stage];
   return `<div class="top">${home}<div class="bar"><i style="width:${100*(before+step+extra)/(2*w+lesson.talk.length)}%"></i></div>${help}</div>`;
 };
 const title=t=>`<h1 class="sr">${lesson.name}: ${t}</h1>`;
 const msg='<div class="msg" role="status"></div>';
-const kiko=(tl,en)=>`<div class="kiko"><span aria-hidden="true">🐃</span><div class="bubble"><b>${tl}</b><small>${en}</small></div></div>`;
+const kiko=(tl,en,who='🐃')=>`<div class="kiko"><span aria-hidden="true">${who}</span><div class="bubble"><b>${tl}</b><small>${en}</small></div></div>`;
 
 function listen(cb){
   if(listening)return;
@@ -68,7 +68,7 @@ function forget(){delete place[lesson.id];localStorage.setItem('place',JSON.stri
 function saved(l){
   const p=place[l.id];
   if(!p||!Number.isInteger(p.step)||p.step<0)return null;
-  const size={learn:l.words.length,game:l.words.length,talk:l.talk.length}[p.stage];
+  const w=(l.words||[]).length,size={learn:w,game:w,talk:l.talk.length}[p.stage];
   if(!(p.step<size))return null;
   if(p.stage==='game'&&!(Array.isArray(p.order)&&p.order.length===l.words.length&&l.words.every((_,i)=>p.order.includes(i))))return null;
   return p;
@@ -79,19 +79,47 @@ function map(){
   const next=LESSONS.find(l=>!done[l.id]);
   const n=dueWords(memory,today(),8).length;
   const again=n?`<button class="review say">🔁 Review with Kiko<small>${n} word${n>1?'s':''}</small></button>`:'';
-  show('map',`<div class="top"><h1>🐃 Kiko</h1>${help}</div>${kiko('Kumusta! Ako si Kiko.','Hi! I am Kiko. Pick a lesson.')}${warn}${again}`+
+  show('map',`<div class="top"><h1>🐃 Kiko</h1>${help}</div>${kiko('Kumusta! Ako si Kiko.','Hi! I am Kiko. Pick a lesson or a story.')}${warn}${again}`+
     LESSONS.map(l=>`<button class="lesson${l===next?' next':''}"><span class="pic">${l.icon}</span><span>${l.name}<small>${saved(l)?'⏸ Keep going':l===next?'▶ Start here':l.words.length+' words'}</small></span><em>${'⭐'.repeat(done[l.id]||0)}</em></button>`).join('')+
+    `<h2>Stories</h2>`+
+    STORIES.map(s=>`<button class="story"><span class="pic">${s.icon}</span><span>${s.name}<small>${saved(s)?'⏸ Keep going':'Talk it through'}</small></span><em>${told[s.id]?'✅':''}</em></button>`).join('')+
     `<button class="info">For grown-ups</button>`,{
     '.lesson':(_,i)=>open(LESSONS[i]),
     '.review':startReview,
+    '.story':(_,i)=>open(STORIES[i]),
     '.info':grownups,'.voice':()=>native.installVoice(),
     '.kiko':()=>speak('Kumusta! Ako si Kiko.')});
 }
 
+// Questions that make sense away from the app.
+const AT_HOME=['Kumusta ka?','Sino ang kasama mo sa bahay?','May kapatid ka ba?','Mahal mo ba ang lola mo?','Ilang taon ka na?',
+  'Ilan ang mata mo?','Ano ang paborito mong kulay?','Gutom ka na ba?','Ano ang gusto mong kainin?','Ano ang gusto mong inumin?',
+  'Ano ang paborito mong hayop?','Ano ang nasa bag mo?','Kumusta ang pakiramdam mo?','Ano ang gusto mong gawin?'];
+// A line to use at home, from a finished lesson; a new one each day.
+function dinner(){
+  const lines=LESSONS.filter(l=>done[l.id]).flatMap(l=>l.talk).filter(t=>AT_HOME.includes(t.say));
+  return lines.length?lines[today()%lines.length]:LESSONS[0].talk[1];
+}
+function progress(){
+  const known=WORDS.filter(([w])=>memory[w]);
+  const group=(cls,name,test)=>{
+    const list=known.filter(([w])=>test(memory[w].box));
+    return list.length?`<div class="bubble ${cls}"><b>${name} (${list.length})</b><small>${list.map(([tl,en])=>`${tl} (${en})`).join(', ')}</small></div>`:'';
+  };
+  const lessons=LESSONS.filter(l=>done[l.id]).length,stories=STORIES.filter(s=>told[s.id]).length;
+  const line=dinner(),[say,meaning]=line.choices[0];
+  return `<div class="bubble"><b>${lessons} of ${LESSONS.length} lessons</b><small>${stories} of ${STORIES.length} stories</small></div>`+
+    (known.length?group('solid','Solid',b=>b>=3)+group('learning','Still learning',b=>b===1||b===2)+group('shaky','Needs practice',b=>b===0)
+      :'<div class="bubble"><small>No words yet. They appear here after a picture game.</small></div>')+
+    `<div class="bubble"><small>Try at dinner. Ask:</small><b>${line.say}</b><small>${line.en}</small><small>They can answer:</small><b>${say}</b><small>${meaning}</small></div>
+    <button class="dinner hear">🔊 Hear the question</button>`;
+}
 function grownups(){
-  show('info',`<div class="top">${home}</div><h1>For grown-ups</h1><div class="bubble">Each lesson takes about 5 minutes: hear the words, say them, play a game, then talk with Kiko. One new lesson a day is plenty, plus the short review when it appears: words come back after a day, then less often as your child remembers them. Use the words at home too!</div>`+
+  show('info',`<div class="top">${home}</div><h1>For grown-ups</h1>`+progress()+
+    `<div class="bubble">Each lesson takes about 5 minutes: hear the words, say them, play a game, then talk with Kiko. One new lesson a day is plenty, plus the short review when it appears: words come back after a day, then less often as your child remembers them. Use the words at home too!</div>`+
     LESSONS.map(l=>`<div class="bubble"><b>${l.icon} ${l.name}</b><small>${l.goal}</small></div>`).join('')+
-    `<div class="bubble"><small>Stars, your place in a lesson and how well each word is remembered stay on this phone. The app saves no recordings. Android's speech service listens when the mic is tapped, and may use the internet.</small></div>`);
+    `<div class="bubble"><small>Stars, stories, your place and how well each word is remembered stay on this phone. The app saves no recordings. Android's speech service listens when the mic is tapped, and may use the internet.</small></div>`,
+    {'.dinner':()=>speak(dinner().say)});
 }
 
 function open(l){
@@ -103,6 +131,7 @@ function open(l){
 }
 // A finished lesson can be replayed from any part.
 function fresh(){
+  if(!lesson.words)return start('talk');
   if(!done[lesson.id])return start('learn');
   choose([['from-learn','🔊 Hear the words',()=>start('learn')],
     ['from-game','🖼️ Play the game',()=>start('game')],
@@ -161,7 +190,7 @@ function game(){
 function talk(){
   save();
   const t=lesson.talk[step];
-  show('talk',header()+title('talk with Kiko')+kiko(t.say,t.en)+
+  show('talk',header()+title(lesson.who?'talk':'talk with Kiko')+kiko(t.say,t.en,lesson.who)+
     `<div class="choices"><small>Say one of these with the mic, or tap it:</small></div>`+
     t.choices.map(c=>`<button class="choice">${c[0]}<small>${c[1]}</small></button>`).join('')+
     `<button class="mic say">🎤 Talk</button>${msg}`,{
@@ -176,8 +205,8 @@ function talk(){
 function answer([tl,en,reply,replyEn]){
   const t=lesson.talk[step];
   if(step+1<lesson.talk.length)save('talk',step+1);
-  show('answer',header(1)+title('talk with Kiko')+kiko(t.say,t.en)+
-    `<div class="me">${tl}<small>${en}</small></div>`+kiko(reply,replyEn)+
+  show('answer',header(1)+title(lesson.who?'talk':'talk with Kiko')+kiko(t.say,t.en,lesson.who)+
+    `<div class="me">${tl}<small>${en}</small></div>`+kiko(reply,replyEn,lesson.who)+
     `<button class="go end">Next ➡️</button>`,{
     '.kiko':(_,i)=>speak(i?reply:t.say),
     '.go':()=>{if(++step<lesson.talk.length)talk();else finish()}});
@@ -236,6 +265,7 @@ function settle(right){
 function finish(){
   const n=played?stars(mistakes):0;
   if(n){done[lesson.id]=Math.max(n,done[lesson.id]||0);localStorage.setItem('stars',JSON.stringify(done))}
+  if(lesson.who){told[lesson.id]=1;localStorage.setItem('stories',JSON.stringify(told))}
   forget();
   show('done',`<div class="card"><div class="pic">🎉</div><h1>Magaling!</h1><small>You finished ${lesson.name}.</small>${n?`<h1>${'⭐'.repeat(n)}</h1>`:''}</div><button class="go">Back to lessons</button>`,{'.go':map});
   speak('Magaling!');

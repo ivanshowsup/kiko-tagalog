@@ -18,7 +18,8 @@ const negated=(h,w)=>/\bhindi\b/.test(h)&&!/\b(hindi|wala|busog)\b/.test(w);
 // Index of the closest wanted phrase, or -1.
 function bestMatch(heard,wanted){
   let best=-1,score=1;
-  wanted.map(norm).forEach((w,i)=>heard.map(norm).forEach(h=>{
+  // A leading "yes" may be left off.
+  wanted.map(norm).flatMap((w,i)=>[[w,i],[w.replace(/^(opo|oo) /,''),i]]).forEach(([w,i])=>heard.map(norm).forEach(h=>{
     if(!h||!w)return;
     if((exact(w)&&exact(h)!==exact(w))||negated(h,w))return;
     const d=(' '+h+' ').includes(' '+w+' ')?0:dist(h,w);

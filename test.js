@@ -62,4 +62,22 @@ assert.deepStrictEqual(review({box:2,due:5},'hint',10),{box:2,due:13});
 // Old Android WebViews cannot parse newer syntax.
 for(const f of ['app','logic','lessons'])assert(!/\?\.|\?\?/.test(require('fs').readFileSync(__dirname+'/app/'+f+'.js','utf8')),f);
 assert.strictEqual(L.find(l=>l.id==='clothes').words[0][1],'Clothes');
+// Stories: short scenes that reuse words from the lessons.
+const S=require('./app/stories.js');
+assert.strictEqual(S.length,4);
+for(const s of S){
+  assert(s.id.startsWith('story-')&&s.name&&s.icon&&s.who&&s.talk.length>=4,s.id);
+  s.uses.forEach(u=>assert(L.some(l=>l.id===u),s.id+' uses '+u));
+  s.talk.forEach(t=>{assert(t.say&&t.en&&t.choices.length);t.choices.forEach((c,i)=>{
+    assert(c.length===4&&c.every(Boolean));
+    assert.strictEqual(bestMatch([c[0]],t.choices.map(x=>x[0])),i,c[0]);});});
+}
+assert(!/\?\.|\?\?/.test(require('fs').readFileSync(__dirname+'/app/stories.js','utf8')));
+// The leading "yes" is optional.
+assert.strictEqual(bestMatch(['gutom na po ako'],S[0].talk[3].choices.map(c=>c[0])),0);
+assert.strictEqual(bestMatch(['may ate ako'],L[1].talk[1].choices.map(c=>c[0])),1);
+assert(!heardMatches(['hindi gutom na ako'],'Opo, gutom na ako'));
+// Nothing spoken aloud carries a picture.
+for(const t of S.concat(L).flatMap(x=>x.talk))for(const line of [t.say,...t.choices.flatMap(c=>[c[0],c[2]])])
+  assert(!/\p{Extended_Pictographic}/u.test(line),line);
 console.log('OK');

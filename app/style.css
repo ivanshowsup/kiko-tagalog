@@ -19,7 +19,10 @@ button:disabled{opacity:.45;cursor:default}
 .bubble b{display:block;font-size:22px}
 small{display:block;font-size:15px;font-weight:normal;color:var(--soft)}
 .me{align-self:flex-end;background:var(--me);border-radius:18px;padding:12px 16px;max-width:85%;font-weight:bold}
-.lesson{display:flex;align-items:center;gap:14px;text-align:left}
+.lesson,.story{display:flex;align-items:center;gap:14px;text-align:left}
+.story .pic{font-size:40px;width:64px;text-align:center}
+.story em{margin-left:auto;font-style:normal}
+h2{font-size:22px;text-align:center}
 .lesson .pic{font-size:40px;width:64px;text-align:center}
 .lesson em{margin-left:auto;font-style:normal;white-space:nowrap}
 .card{background:var(--card);border-radius:24px;padding:24px;text-align:center}
