@@ -21,6 +21,32 @@ const STORIES=[
   {say:'Uy! Gusto mo bang maglaro?',en:'Hey! Do you want to play?',choices:[['Oo, tara!','Yes, let us go! (no "po" with friends)','Yehey! Tara na!','Yay! Come on!']]},
   {say:'Tingnan mo, o! Anong hayop iyon?',en:'Look! 🐸 What animal is that?',choices:[['Palaka!','A frog!','Oo! Tumatalon ang palaka.','Yes! Frogs jump.']]},
   {say:'Nauuhaw ako. Ikaw?',en:'I am thirsty. And you?',choices:[['Ako rin!','Me too!','Tara, uminom tayo ng tubig!','Come, let us drink water!'],['Hindi, ayos lang ako.','No, I am fine.','Sige, ako muna ang iinom.','Okay, I will drink first.']]},
-  {say:'Gabi na. Uuwi na ako.',en:'It is night. I am going home.',choices:[['Paalam! Bukas ulit!','Bye! Again tomorrow!','Sige, bukas!','Okay, tomorrow!']]}]}
+  {say:'Gabi na. Uuwi na ako.',en:'It is night. I am going home.',choices:[['Paalam! Bukas ulit!','Bye! Again tomorrow!','Sige, bukas!','Okay, tomorrow!']]}]},
+{id:'story-friend',name:'A New Friend',icon:'🤝',who:'🧒',uses:['greet','places','food'],talk:[
+  {say:'Uy! Bago ka ba rito?',en:'Hey! Are you new here?',choices:[['Oo, bago lang ako.','Yes, I am new. (no "po" with friends)','Maligayang pagdating!','Welcome!'],['Hindi, dati pa ako rito.','No, I have been here a while.','Ay, ako pala ang bago!','Oh, so I am the new one!']]},
+  {say:'Saan ka nakatira?',en:'Where do you live?',choices:[['Malapit lang.','Just nearby.','Ayos! Puwede tayong maglaro.','Nice! We can play.'],['Malayo pa.','Quite far.','Sumasakay ka pala!','So you ride here!']]},
+  {say:'Kumain ka na ba?',en:'Have you eaten?',choices:[['Oo, tapos na.','Yes, I have.','Mabuti!','Good!'],['Hindi pa.','Not yet.','Hati tayo sa saging ko.','Let us share my banana.']]},
+  {say:'Gusto mo bang maging magkaibigan tayo?',en:'Do you want to be friends?',choices:[['Oo, sige!','Yes, sure!','Yehey! Magkaibigan na tayo!','Yay! We are friends now!']]},
+  {say:'Uuwi na ako. Kita tayo bukas!',en:'I am going home. See you tomorrow!',choices:[['Sige, bukas!','Okay, tomorrow!','Ingat ka!','Take care!']]}]},
+{id:'story-tito',name:'Tito Drops By',icon:'👋',who:'👨',uses:['greet','school','food'],talk:[
+  {say:'Uy, kumusta ka na?',en:'Hey, how have you been?',choices:[['Mabuti po, Tito.','I am fine, Uncle.','Mabuti naman!','That is good!'],['Ayos lang po.','I am okay.','Buti naman!','Good to hear!']]},
+  {say:'Nag-aaral ka ba nang mabuti?',en:'Are you studying well?',choices:[['Opo, Tito.','Yes, Uncle.','Ang galing mo!','You are great!']]},
+  {say:'Gusto mo ng meryenda?',en:'Would you like a snack?',choices:[['Opo, salamat po.','Yes, thank you.','Heto, kain ka.','Here, eat.'],['Busog pa po ako.','I am still full.','Sige, itabi mo na lang.','Okay, save it for later.']]},
+  {say:'Sabihin mo kay Nanay, kumusta.',en:'Tell your mother I said hello.',choices:[['Opo, sasabihin ko po.','Yes, I will tell her.','Salamat, ha!','Thanks!']]}]},
+{id:'story-permission',name:'May I Play?',icon:'🙏',who:'👩',uses:['family','actions','places'],talk:[
+  {say:'O anak, ano iyon?',en:'Yes, child, what is it?',choices:[['Puwede po ba akong maglaro?','May I play?','Tingnan muna natin.','Let us see first.']]},
+  {say:'Tapos na ba ang takdang-aralin mo?',en:'Is your homework done?',choices:[['Opo, tapos na po.','Yes, it is done.','Magaling!','Great!'],['Hindi pa po.','Not yet.','Tapusin mo muna, ha.','Finish it first.']]},
+  {say:'Saan ka maglalaro?',en:'Where will you play?',choices:[['Sa labas lang po.','Just outside.','Huwag lalayo.','Do not go far.'],['Sa loob lang po.','Just inside.','Sige, dahan-dahan lang.','Okay, play gently.']]},
+  {say:'Umuwi ka bago gumabi, ha?',en:'Come home before dark, okay?',choices:[['Opo, salamat po!','Yes, thank you!','Ingat ka, anak.','Take care, my child.']]}]},
+{id:'story-help',name:'Helping at Home',icon:'🧺',who:'👵',uses:['house','doing','places'],talk:[
+  {say:'Apo, puwede mo ba akong tulungan?',en:'Grandchild, can you help me?',choices:[['Opo, ano po iyon?','Yes, what is it?','Salamat, apo.','Thank you, grandchild.']]},
+  {say:'Pakikuha ang baso sa mesa.',en:'Please get the glass on the table.',choices:[['Heto na po.','Here it is.','Ang bilis mo!','You are so quick!']]},
+  {say:'Pakilagay sa kusina.',en:'Please put it in the kitchen.',choices:[['Sige po.','Okay.','Dahan-dahan, ha.','Carefully, now.']]},
+  {say:'Salamat sa tulong mo!',en:'Thank you for your help!',choices:[['Walang anuman po.','You are welcome.','Ang bait mo talaga.','You are really kind.']]}]},
+{id:'story-table',name:'Time to Eat',icon:'🍽️',who:'👨',uses:['food','doing','feelings'],talk:[
+  {say:'Kakain na! Halika rito.',en:'Time to eat! Come here.',choices:[['Opo, nandiyan na po!','Yes, I am coming!','Bilis, mainit pa!','Quick, it is still hot!']]},
+  {say:'Naghugas ka na ba ng kamay?',en:'Did you wash your hands?',choices:[['Opo, tapos na po.','Yes, I did.','Magaling!','Great!'],['Hindi pa po.','Not yet.','Maghugas ka muna.','Wash first.']]},
+  {say:'Gusto mo pa ng kanin?',en:'Would you like more rice?',choices:[['Opo, konti lang po.','Yes, just a little.','Heto, konti.','Here, a little.'],['Busog na po ako.','I am full.','Sige, tama na.','Okay, that is enough.']]},
+  {say:'Masarap ba?',en:'Is it tasty?',choices:[['Opo, ang sarap po!','Yes, it is delicious!','Salamat, anak!','Thank you, child!']]}]}
 ];
 if(typeof module!=='undefined')module.exports=STORIES;

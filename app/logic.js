@@ -10,7 +10,7 @@ function dist(a,b){
   }
   return row[b.length];
 }
-const CLOSE=['lola','lolo','pula','pusa','ulan','ulap','kama','kamay'];
+const CLOSE=['lola','lolo','pula','pusa','ulan','ulap','kama','kamay','kami','tayo','kayo','sila','siya'];
 // Numbers, and words one letter apart that mean different things, must be exact.
 const exact=s=>[...new Set(s.split(' ').filter(w=>/^\d+$/.test(w)||CLOSE.includes(w)))].join(' ');
 // "Hindi" (no) turns a yes into a no, but is a fine start to an answer that already says no.

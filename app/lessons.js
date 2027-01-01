@@ -15,7 +15,7 @@ const LESSONS=[
 {id:'numbers',name:'Numbers',icon:'🔢',goal:'Count to six and say your age.',
  words:[['Isa','One','1️⃣'],['Dalawa','Two','2️⃣'],['Tatlo','Three','3️⃣'],['Apat','Four','4️⃣'],['Lima','Five','5️⃣'],['Anim','Six','6️⃣']],
  talk:[
-  {say:'Ilang taon ka na?',en:'How old are you?',choices:[['Walong taon na po ako.','I am eight.','Ang laki mo na!','You are so big now!'],['Pitong taon na po ako.','I am seven.','Ang laki mo na!','You are so big now!'],['Siyam na taon na po ako.','I am nine.','Ang laki mo na!','You are so big now!']]},
+  {say:'Ilang taon ka na?',en:'How old are you?',choices:[['Walong taon na po ako.','I am eight.','Ang laki mo na!','You are so big now!'],['Pitong taon na po ako.','I am seven.','Ang laki mo na!','You are so big now!'],['Siyam na taon na po ako.','I am nine.','Ang laki mo na!','You are so big now!'],['Limang taon na po ako.','I am five.','Ang laki mo na!','You are so big now!'],['Anim na taon na po ako.','I am six.','Ang laki mo na!','You are so big now!'],['Sampung taon na po ako.','I am ten.','Ang laki mo na!','You are so big now!']]},
   {say:'Ilan ang mata mo?',en:'How many eyes do you have?',choices:[['Dalawa po.','Two.','Tama! Dalawa!','Right! Two!'],['Tatlo po.','Three.','Hala! Dalawa lang!','Oh! Only two!',0]]},
   {say:'Ilan ang daliri sa isang kamay?',en:'How many fingers on one hand?',choices:[['Lima po.','Five.','Tama! Lima!','Right! Five!']]}]},
 {id:'colors',name:'Colors',icon:'🎨',goal:'Name colors and say your favorite.',
@@ -83,6 +83,28 @@ const LESSONS=[
  talk:[
   {say:'Paano ka pupunta sa paaralan?',en:'How will you get to school?',choices:[['Sasakay po ako ng dyip.','I will ride a jeepney.','Huwag kalimutang magbayad!','Do not forget to pay!'],['Maglalakad po ako.','I will walk.','Ingat sa daan!','Be careful on the way!']]},
   {say:'Ano ang lumilipad sa langit?',en:'What flies in the sky?',choices:[['Eroplano po.','An airplane.','Tama! Ang taas ng lipad!','Right! It flies so high!']]},
-  {say:'Ano ang sinasakyan sa dagat?',en:'What do you ride on the sea?',choices:[['Bangka po.','A boat.','Tama! Lumulutang ang bangka.','Right! Boats float.']]}]}
+  {say:'Ano ang sinasakyan sa dagat?',en:'What do you ride on the sea?',choices:[['Bangka po.','A boat.','Tama! Lumulutang ang bangka.','Right! Boats float.']]}]},
+{id:'pronouns',name:'Me and You',icon:'🫵',goal:'Use I, you, he or she, we and they.',
+ words:[['Ako','I, me','🙋'],['Ikaw','You','🫵'],['Siya','He or she','🧍'],['Tayo','We, you too','🫂'],['Kami','We, not you','👨‍👩‍👧'],['Kayo','You all','👥'],['Sila','They','🚶']],
+ talk:[
+  {say:'Sino ang gutom? Ikaw ba?',en:'Who is hungry? Is it you?',choices:[['Opo, ako po.','Yes, me.','Kain ka na!','Go and eat!'],['Hindi po ako.','Not me.','Sige, mamaya na.','Okay, later.']]},
+  {say:'Si Ana ba ang kalaro mo?',en:'Is Ana your playmate?',choices:[['Opo, siya po.','Yes, it is her.','Ang saya naman!','How fun!']]},
+  {say:'Maglalaro ako. Sasama ka ba?',en:'I am going to play. Will you come?',choices:[['Opo, tayo na po!','Yes, let us go!','Yehey! Tara!','Yay! Come on!']]},
+  {say:'Nasaan sina Nanay at Tatay?',en:'Where are Mother and Father?',choices:[['Nasa palengke po sila.','They are at the market.','Bibili sila ng pagkain.','They will buy food.']]}]},
+{id:'doing',name:'More Actions',icon:'🧹',goal:'Say what you do to help and to stay clean.',
+ words:[['Maligo','To take a bath','🚿'],['Maglinis','To clean','🧹'],['Maghugas','To wash','🧼'],['Magsulat','To write','✍️'],['Makinig','To listen','👂'],['Umupo','To sit','🪑'],['Tumayo','To stand','🧍'],['Tumulong','To help','🤲'],['Magbigay','To give','🎁']],
+ talk:[
+  {say:'Gusto mo bang tumulong?',en:'Do you want to help?',choices:[['Opo, gusto ko pong tumulong.','Yes, I want to help.','Ang bait mo!','You are so kind!'],['Mamaya na po.','Later, please.','Sige, hihintayin kita.','Okay, I will wait for you.']]},
+  {say:'Pagod na ang paa mo. Ano ang gusto mong gawin?',en:'Your feet are tired. What do you want to do?',choices:[['Gusto ko pong umupo.','I want to sit.','Heto ang upuan.','Here is a chair.']]},
+  {say:'Ano ang ginagawa mo bago kumain?',en:'What do you do before eating?',choices:[['Naghuhugas po ng kamay.','I wash my hands.','Tama! Malinis na!','Right! All clean!']]},
+  {say:'Magsasalita ang guro. Ano ang gagawin mo?',en:'The teacher is going to talk. What will you do?',choices:[['Makikinig po ako.','I will listen.','Magaling!','Great!']]}]},
+{id:'places',name:'Where Is It?',icon:'📍',goal:'Say where things are: on, under, inside, beside.',
+ words:[['Sa ibabaw','On top','🔝'],['Sa ilalim','Under','⬇️'],['Sa loob','Inside','📥'],['Sa labas','Outside','🌳'],['Sa harap','In front','⏩'],['Sa likod','Behind','⏪'],['Sa tabi','Beside','↔️'],['Malapit','Near','📍'],['Malayo','Far','🔭']],
+ talk:[
+  {say:'Nakahiga ang pusa sa mesa. Nasaan ang pusa?',en:'The cat is lying on the table. Where is the cat?',choices:[['Sa ibabaw po ng mesa.','On top of the table.','Tama! Baba ka, muning!','Right! Get down, kitty!']]},
+  {say:'Wala ang aso sa kama. Saan ka titingin?',en:'The dog is not on the bed. Where will you look?',choices:[['Sa ilalim po ng kama.','Under the bed.','Ayun ang aso!','There is the dog!']]},
+  {say:'Umuulan. Saan ka maglalaro?',en:'It is raining. Where will you play?',choices:[['Sa loob po ng bahay.','Inside the house.','Tama, para hindi ka mabasa.','Right, so you will not get wet.']]},
+  {say:'Saan ka uupo?',en:'Where will you sit?',choices:[['Sa tabi po ninyo.','Beside you.','Halika, upo ka!','Come, sit down!'],['Sa harap po.','In front.','Sige, para kita mo.','Okay, so you can see.']]},
+  {say:'Malapit ba ang paaralan mo?',en:'Is your school near?',choices:[['Opo, malapit lang po.','Yes, it is near.','Puwede kang maglakad!','You can walk!'],['Malayo po.','It is far.','Sumakay ka ng dyip.','Ride a jeepney.']]}]}
 ];
 if(typeof module!=='undefined')module.exports=LESSONS;

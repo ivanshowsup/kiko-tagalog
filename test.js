@@ -14,7 +14,7 @@ assert(heardMatches(['8 taon na po ako'],'Walong taon na po ako'));
 assert.strictEqual(bestMatch(['pitong taon na po ako'],['Walong taon na po ako','Pitong taon na po ako']),1);
 assert.strictEqual(bestMatch(['opo may ate ako'],['Opo, may kuya ako','Opo, may ate ako']),1);
 assert.deepStrictEqual([stars(0),stars(2),stars(5)],[3,2,1]);
-assert.strictEqual(L.length,14);
+assert.strictEqual(L.length,17);
 const vocab=L.flatMap(l=>l.words.map(w=>w[0]));
 assert.strictEqual(new Set(vocab).size,vocab.length,'each word taught once');
 assert.strictEqual(new Set(L.map(l=>l.id)).size,L.length);
@@ -33,8 +33,8 @@ for(const l of L){
 assert(!heardMatches(['lola'],'Lolo'),'grandma is not grandpa');
 assert(!heardMatches(['lolo'],'Lola'),'grandpa is not grandma');
 assert(!heardMatches(['si lolo po'],'Si Lola po'));
-const ages=L[2].talk[0].choices.map(c=>c[0]); // eight, seven, nine
-for(const h of ['6 taon na po ako','anim na taon na po ako','10 taon na po ako','sampung taon na po ako'])
+const ages=L[2].talk[0].choices.map(c=>c[0]); // eight, seven, nine, five, six, ten
+for(const h of ['4 taon na po ako','apat na taon na po ako','11 taon na po ako'])
   assert.strictEqual(bestMatch([h],ages),-1,h);
 assert.strictEqual(bestMatch(['9 na taon na po ako'],ages),2);
 assert.strictEqual(bestMatch(['siyam na taon na ako'],ages),2);
@@ -64,7 +64,7 @@ for(const f of ['app','logic','lessons'])assert(!/\?\.|\?\?/.test(require('fs').
 assert.strictEqual(L.find(l=>l.id==='clothes').words[0][1],'Clothes');
 // Stories: short scenes that reuse words from the lessons.
 const S=require('./app/stories.js');
-assert.strictEqual(S.length,4);
+assert.strictEqual(S.length,9);
 for(const s of S){
   assert(s.id.startsWith('story-')&&s.name&&s.icon&&s.who&&s.talk.length>=4,s.id);
   s.uses.forEach(u=>assert(L.some(l=>l.id===u),s.id+' uses '+u));
@@ -73,6 +73,8 @@ for(const s of S){
     assert.strictEqual(bestMatch([c[0]],t.choices.map(x=>x[0])),i,c[0]);});});
 }
 assert(!/\?\.|\?\?/.test(require('fs').readFileSync(__dirname+'/app/stories.js','utf8')));
+// Words one letter apart are not each other.
+for(const [a,b] of [['kami','kama'],['tayo','kayo'],['sila','siya']])assert(!heardMatches([a],b)&&!heardMatches([b],a),a+b);
 // The leading "yes" is optional.
 assert.strictEqual(bestMatch(['gutom na po ako'],S[0].talk[3].choices.map(c=>c[0])),0);
 assert.strictEqual(bestMatch(['may ate ako'],L[1].talk[1].choices.map(c=>c[0])),1);

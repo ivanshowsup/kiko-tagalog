@@ -152,7 +152,7 @@ function progress(){
 }
 function grownups(){
   show('info',`<div class="top">${home}</div><h1>For grown-ups</h1>`+progress()+
-    `<div class="bubble">Each topic has 3 levels. 1 Copy (about 5 minutes): hear and say words and answer sentences, play a game, then talk with Kiko. 2 Recall: answer with picture hints. 3 Talk: answer with no hints. One new level a day is plenty, plus the short review when it appears: words come back after a day, then less often as your child remembers them. Use the words at home too!</div>`+
+    `<div class="bubble">Each topic has 3 levels; finishing one opens the next. 1 Copy (about 5 minutes): hear and say words and answer sentences, play a game, then talk with Kiko. 2 Recall: answer with picture hints. 3 Talk: answer with no hints. One new level a day is plenty, plus the short review when it appears: words come back after a day, then less often as your child remembers them. Use the words at home too!</div>`+
     LESSONS.map(l=>`<div class="bubble"><b>${l.icon} ${l.name}</b><small>${l.goal}</small></div>`).join('')+
     `<div class="bubble"><small>Stars, stories, your place and how well each word is remembered stay on this phone. The app saves no recordings. Android's speech service listens when the mic is tapped, and may use the internet.</small></div>`,
     {'.dinner':()=>speak(dinner().say)});
@@ -269,8 +269,9 @@ function converse(level){
   const next=()=>question(queue[i],level,i/queue.length,aided=>{
     helped=helped||aided;
     if(++i<queue.length)return next();
-    if(!helped){levels[lesson.id]=Math.max(level,levels[lesson.id]||0);keepLevels()}
-    show('done',`<div class="card done-card"><div class="pic">${helped?'💪':'🎉'}</div><h1>Magaling!</h1><small>${helped?'Good practice! Try again without help.':`Level ${level} done!`}</small></div><button class="go">Back to lessons</button>`,{'.go':map});
+    // Finishing is passing: help is often the only way past a mic that mishears.
+    levels[lesson.id]=Math.max(level,levels[lesson.id]||0);keepLevels();
+    show('done',`<div class="card done-card"><div class="pic">${helped?'💪':'🎉'}</div><h1>Magaling!</h1><small>Level ${level} done!${helped?' The ones you needed help with will come back in review.':''}</small></div><button class="go">Back to lessons</button>`,{'.go':map});
     speak('Magaling!');
   });
   next();
